@@ -200,6 +200,7 @@
                 <label data-i18n="inscricao.label.swimType">Tipo de plano de natação</label>
                 <select id="eSwimType">
                   <option value="" data-i18n="inscricao.opt.unknown">Ainda não sei / a definir</option>
+                  <option value="promo-dezembro" id="optPromoDezembro" hidden>Promoção de Dezembro — 5×/semana · 45.000 Kz</option>
                   <option value="mensal" data-i18n="inscricao.opt.swim.mensal">Mensalidade (aulas por semana)</option>
                   <option value="ferias" data-i18n="inscricao.opt.swim.ferias">Plano de férias (aulas seguidas)</option>
                 </select>
@@ -605,6 +606,7 @@
 
     function resolveSwimPlanId() {
       const type = swimType && swimType.value;
+      if (type === 'promo-dezembro') return 'promo-dezembro-natacao';
       if (type === 'ferias') return swimPackage.value || null;
       if (type === 'mensal') {
         const mod = swimModule.value;
@@ -650,6 +652,7 @@
       const t = swimType ? swimType.value : '';
       if (swimMensalFields) swimMensalFields.style.display = t === 'mensal' ? 'block' : 'none';
       if (swimFeriasFields) swimFeriasFields.style.display = t === 'ferias' ? 'block' : 'none';
+      // Promo locks module/freq — no sub-fields needed
       updateTotal();
     }
 
@@ -727,6 +730,15 @@
 
       function addPlan(id) {
         if (!id) return;
+        if (id === 'promo-dezembro-natacao') {
+          lines.push({
+            id: 'promo-dezembro-natacao',
+            name: 'Promoção de Dezembro — Natação 5×/semana',
+            price: 45000,
+            period: 'mensal'
+          });
+          return;
+        }
         const p = productById(id);
         if (p) lines.push({ id: p.id, name: p.name, price: Number(p.price) || 0, period: p.period || '' });
       }
@@ -878,25 +890,27 @@
 
     // December swimming promo (auto-expires 31 Dec 2026)
     const PROMO_END = new Date('2026-12-31T23:59:59+01:00').getTime();
-    const isPromoActive = prePromo === 'dezembro-natacao' && Date.now() < PROMO_END;
+    const promoStillValid = Date.now() < PROMO_END;
+    const isPromoActive = prePromo === 'dezembro-natacao' && promoStillValid;
+
+    // Show promo option in the dropdown while the campaign is live
+    const optPromo = document.getElementById('optPromoDezembro');
+    if (optPromo && promoStillValid) {
+      optPromo.hidden = false;
+    }
 
     if (isPromoActive) {
       areaSelect.value = 'natacao';
       syncAreaUI();
-      const swimTypeEl = document.getElementById('eSwimType');
-      const swimModuleEl = document.getElementById('eSwimModule');
-      const swimFreqEl = document.getElementById('eSwimFreq');
-      if (swimTypeEl) {
-        swimTypeEl.value = 'mensal';
-        swimTypeEl.dispatchEvent(new Event('change'));
+      if (swimType) {
+        swimType.value = 'promo-dezembro';
+        syncSwimTypeUI();
       }
-      if (swimModuleEl) swimModuleEl.value = 'mensal'; // Natação 6–99 anos
-      if (swimFreqEl) swimFreqEl.value = '5x';
       const notesEl = document.getElementById('eNotes');
       if (notesEl && !notesEl.value) {
         notesEl.value = 'Promoção de Dezembro — Aulas de Natação 5×/semana (18:50–19:50). Valor: 45.000 Kz + inscrição 10.500 Kz.';
       }
-      // Visual badge
+      // Visual badge at top of form
       const formEl = document.getElementById('enrollForm');
       if (formEl && !document.getElementById('promoBadge')) {
         const badge = document.createElement('div');
@@ -1001,8 +1015,12 @@
         names.push(p ? planLabel(p) : planIdGym);
       }
       if (planIdSwim) {
-        const p = productById(planIdSwim);
-        names.push(p ? planLabel(p) : planIdSwim);
+        if (planIdSwim === 'promo-dezembro-natacao') {
+          names.push('Promoção de Dezembro — Natação 5×/semana');
+        } else {
+          const p = productById(planIdSwim);
+          names.push(p ? planLabel(p) : planIdSwim);
+        }
       }
       planName = names.join(' + ');
 
@@ -1083,7 +1101,7 @@
         acceptedRegulamento: true,
         status: 'novo',
         createdAt: new Date().toISOString(),
-        promo: isPromoActive ? 'dezembro-natacao' : null
+        promo: (isPromoActive || (swimType && swimType.value === 'promo-dezembro')) ? 'dezembro-natacao' : null
       };
 
       try {

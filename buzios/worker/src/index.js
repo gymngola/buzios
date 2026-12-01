@@ -224,7 +224,9 @@ async function handleSubmit(request, env) {
   const type = payload.type || 'contact';
   const id = payload.id || (type.slice(0, 3) + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
 
-  let store = await loadStore(env);
+  // When D1 is primary and dual-write is off, skip Cloudinary store load on the
+  // public submit path (latency + failure point). Only load store when we still dual-write.
+  let store = WRITE_OPS_TO_STORE ? await loadStore(env) : emptyStore();
   let newSubmission = null;
   let newClient = null;
   let newNewsletter = null;
@@ -232,13 +234,16 @@ async function handleSubmit(request, env) {
   if (type === 'newsletter') {
     if (!payload.phone) return json({ error: 'Phone required' }, 400);
     store.newsletters = store.newsletters || [];
-    if (!store.newsletters.some(n => n.phone === payload.phone)) {
+    // Upsert is idempotent in D1; always stage the row when dual-write is off
+    const phone = String(payload.phone).trim();
+    const alreadyInStore = store.newsletters.some(n => n.phone === phone);
+    if (!alreadyInStore || !WRITE_OPS_TO_STORE) {
       newNewsletter = {
         id,
-        phone: String(payload.phone).trim(),
+        phone,
         createdAt: payload.createdAt || new Date().toISOString()
       };
-      store.newsletters.unshift(newNewsletter);
+      if (!alreadyInStore) store.newsletters.unshift(newNewsletter);
     }
   } else if (type === 'enrollment') {
     if (!payload.name || !payload.phone) return json({ error: 'Name and phone required' }, 400);
@@ -286,11 +291,22 @@ async function handleSubmit(request, env) {
       documents: payload.documents || {},
       paymentProof: payload.paymentProof || null,
       attachments,
+      promo: payload.promo || null,
       createdAt: payload.createdAt || new Date().toISOString()
     };
     store.submissions.unshift(newSubmission);
     store.clients = store.clients || [];
-    if (!store.clients.some(c => c.phone === payload.phone)) {
+    // Prefer D1 for phone dedup when it is the source of truth
+    let clientExists = store.clients.some(c => c.phone === payload.phone);
+    if (!clientExists && env.DB) {
+      try {
+        const existing = await d1FindClientByPhone(env, payload.phone);
+        clientExists = !!existing;
+      } catch (e) {
+        console.warn('d1FindClientByPhone failed on submit', e && e.message);
+      }
+    }
+    if (!clientExists) {
       // Copy enrollment docs onto the auto-created client so they survive
       // status-only updates on the submission (which used to wipe payload_json).
       const birthDate = payload.birthDate || null;
@@ -2692,6 +2708,20 @@ async function d1FindClientByEmail(env, email) {
   const res = await env.DB.prepare(
     `SELECT * FROM clients
      WHERE lower(email) = ?
+       AND (deleted_at IS NULL OR deleted_at = '')
+     LIMIT 1`
+  )
+    .bind(normalized)
+    .first();
+  return res ? rowToClient(res) : null;
+}
+
+async function d1FindClientByPhone(env, phone) {
+  const normalized = String(phone || '').trim();
+  if (!normalized) return null;
+  const res = await env.DB.prepare(
+    `SELECT * FROM clients
+     WHERE phone = ?
        AND (deleted_at IS NULL OR deleted_at = '')
      LIMIT 1`
   )

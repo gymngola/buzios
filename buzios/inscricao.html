@@ -932,7 +932,8 @@
       updateTotal();
     }
 
-    async function uploadFile(file) {
+    async function uploadFile(file, attempt) {
+      attempt = attempt || 1;
       const fd = new FormData();
       fd.append('file', file);
       fd.append('upload_preset', UPLOAD_PRESET);
@@ -941,16 +942,24 @@
       // (Cloudinary returns 401 on PDFs served via /image/upload/)
       const isImage = (file.type || '').startsWith('image/');
       const resource = isImage ? 'image' : 'raw';
-      const res = await fetch('https://api.cloudinary.com/v1_1/' + CLOUD_NAME + '/' + resource + '/upload', {
-        method: 'POST', body: fd
-      });
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error('Upload failed: ' + (errText || res.status));
+      try {
+        const res = await fetch('https://api.cloudinary.com/v1_1/' + CLOUD_NAME + '/' + resource + '/upload', {
+          method: 'POST', body: fd
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error('Upload failed: ' + (errText || res.status));
+        }
+        const data = await res.json();
+        if (!data.secure_url) throw new Error('Upload sem URL');
+        return data.secure_url;
+      } catch (err) {
+        if (attempt < 2) {
+          await new Promise(r => setTimeout(r, 400));
+          return uploadFile(file, attempt + 1);
+        }
+        throw err;
       }
-      const data = await res.json();
-      if (!data.secure_url) throw new Error('Upload sem URL');
-      return data.secure_url;
     }
 
     function showEnrollFeedback(message) {
@@ -1071,7 +1080,10 @@
         return;
       }
 
+      // Stable id so a retry does not create a duplicate submission in D1
+      const submitId = 'enr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       const payload = {
+        id: submitId,
         type: 'enrollment',
         area,
         planId,
@@ -1104,17 +1116,57 @@
         promo: (isPromoActive || (swimType && swimType.value === 'promo-dezembro')) ? 'dezembro-natacao' : null
       };
 
-      try {
+      async function postEnrollment(attempt) {
+        attempt = attempt || 1;
         const res = await fetch(SUBMIT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error(await res.text());
+        if (res.ok) return res;
+        let detail = '';
+        try {
+          const body = await res.json();
+          detail = (body && (body.error || body.detail || body.code)) || '';
+        } catch (_) {
+          try { detail = await res.text(); } catch (__) {}
+        }
+        const retryable = res.status >= 500 || res.status === 429 || res.status === 408;
+        if (retryable && attempt < 2) {
+          await new Promise(r => setTimeout(r, 500));
+          return postEnrollment(attempt + 1);
+        }
+        const err = new Error(detail || ('HTTP ' + res.status));
+        err.status = res.status;
+        err.detail = detail;
+        throw err;
+      }
+
+      try {
+        await postEnrollment(1);
         document.getElementById('enrollForm').style.display = 'none';
         document.getElementById('successBox').classList.add('show');
       } catch (err) {
-        showEnrollFeedback('Não foi possível enviar. Verifique a ligação e tente de novo.');
+        console.error('Enrollment submit failed', err);
+        const detail = (err && (err.detail || err.message)) ? String(err.detail || err.message) : '';
+        const isNetwork = err && (err.name === 'TypeError' || /failed to fetch|network/i.test(String(err.message || '')));
+        if (isNetwork) {
+          // One automatic retry on pure network failure
+          try {
+            await new Promise(r => setTimeout(r, 500));
+            await postEnrollment(1);
+            document.getElementById('enrollForm').style.display = 'none';
+            document.getElementById('successBox').classList.add('show');
+            return;
+          } catch (err2) {
+            console.error('Enrollment retry failed', err2);
+          }
+          showEnrollFeedback('Não foi possível enviar (ligação). Verifique a internet e tente de novo.');
+        } else if (detail) {
+          showEnrollFeedback('Não foi possível enviar: ' + detail.slice(0, 180));
+        } else {
+          showEnrollFeedback('Não foi possível enviar. Verifique a ligação e tente de novo.');
+        }
         btn.disabled = false;
         btn.textContent = 'Enviar inscrição';
       }

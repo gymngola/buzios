@@ -2082,7 +2082,10 @@
       const img = isImageUrl(a.url);
       const icon = img ? '📷' : '📄';
       const title = escapeHtml(a.label || a.name || label);
-      return `<a class="doc-chip ${img ? 'is-photo' : 'is-file'}" href="${href}" target="_blank" rel="noopener" title="${title}">${icon} ${label}</a>`;
+      if (img) {
+        return `<button type="button" class="doc-chip is-photo" data-lightbox-src="${href}" data-lightbox-name="${title}" title="${title}">${icon} ${label}</button>`;
+      }
+      return `<a class="doc-chip is-file" href="${href}" target="_blank" rel="noopener" title="${title}">${icon} ${label}</a>`;
     }).join('');
     return `<div class="row-docs">${chips}</div>`;
   }
@@ -2094,9 +2097,9 @@
       const href = escapeHtml(fixAttachmentUrl(a.url));
       const label = escapeHtml(a.label || ('Doc ' + (i + 1)));
       const thumb = isImageUrl(a.url)
-        ? `<a href="${href}" target="_blank" rel="noopener" style="display:block;border:1px solid #ddd;border-radius:6px;overflow:hidden;aspect-ratio:4/3;background:#f4f4f4">
-             <img src="${href}" alt="${label}" style="width:100%;height:100%;object-fit:cover" loading="lazy">
-           </a>`
+        ? `<button type="button" data-lightbox-src="${href}" data-lightbox-name="${label}" style="display:block;width:100%;border:1px solid #ddd;border-radius:6px;overflow:hidden;aspect-ratio:4/3;background:#f4f4f4;padding:0;cursor:zoom-in">
+             <img src="${href}" alt="${label}" style="width:100%;height:100%;object-fit:cover;pointer-events:none" loading="lazy">
+           </button>`
         : `<a href="${href}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;border:1px solid #ddd;border-radius:6px;aspect-ratio:4/3;background:#f4f4f4;font-size:0.75rem;color:#555;text-decoration:none;padding:0.5rem;text-align:center">Abrir PDF / ficheiro</a>`;
       return `<div style="min-width:0">
         ${thumb}
@@ -2122,9 +2125,9 @@
         const urlAttr = escapeHtml(found.url);
         const img = isImageUrl(found.url);
         const preview = img
-          ? `<a class="client-doc-slot-preview" href="${href}" target="_blank" rel="noopener" title="Abrir ${label}">
+          ? `<button type="button" class="client-doc-slot-preview" data-lightbox-src="${href}" data-lightbox-name="${label}" title="Ver ${label}">
                <img src="${href}" alt="${short}" loading="lazy">
-             </a>`
+             </button>`
           : `<a class="client-doc-slot-preview is-file" href="${href}" target="_blank" rel="noopener" title="Abrir ${label}">📄 PDF</a>`;
         return `<div class="client-doc-slot is-filled" data-doc-key="${escapeHtml(slot.key)}">
           <div class="client-doc-slot-head">
@@ -2172,10 +2175,10 @@
             const img = isImageUrl(a.url);
             const urlAttr = escapeHtml(a.url);
             const body = img
-              ? `<a class="client-doc-thumb" href="${href}" target="_blank" rel="noopener" title="${full}">
+              ? `<button type="button" class="client-doc-thumb" data-lightbox-src="${href}" data-lightbox-name="${full}" title="${full}">
                   <img src="${href}" alt="${label}" loading="lazy">
                   <span>${label}</span>
-                </a>`
+                </button>`
               : `<a class="client-doc-file" href="${href}" target="_blank" rel="noopener" title="${full}">📄 ${label}</a>`;
             return `<div class="client-doc-item" data-doc-url="${urlAttr}" data-doc-idx="${idx}">
               ${body}
@@ -4997,6 +5000,14 @@
     if (e.key === 'Escape' && $('#photoLightbox')?.classList.contains('open')) {
       closePhotoLightbox();
     }
+  });
+  // Client documents / receipts / profile images → open inside admin lightbox
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-lightbox-src]');
+    if (!trigger) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPhotoLightbox(trigger.getAttribute('data-lightbox-src'), trigger.getAttribute('data-lightbox-name') || '');
   });
   $('#backupAllBtn')?.addEventListener('click', downloadFullBackup);
   $('#exportClientsBtn')?.addEventListener('click', exportClientsCsv);

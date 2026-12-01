@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261108f">
+  <link rel="stylesheet" href="css/styles.css?v=20261201a">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -135,13 +135,14 @@
         <p class="hero-sub" data-i18n="ginasio.hero.sub">Equipamento profissional para musculação e cardio. Planos flexíveis com ou sem personal trainer.</p>
         <div class="hero-actions">
           <a href="inscricao.html?plano=plano-prata" class="btn btn-accent">Inscrever-me</a>
-          <a href="planos.html" class="btn btn-light">Ver planos</a>
+          <a href="#planos" class="btn btn-light">Ver planos</a>
+          <a href="#equipamento" class="btn btn-light">Ver máquinas e equipamentos do ginásio</a>
         </div>
       </div>
     </section>
 
 
-    <section class="section" style="background: var(--color-surface-soft);">
+    <section class="section" id="planos" style="background: var(--color-surface-soft);">
       <div class="container">
         <div class="section-header">
           <p class="section-eyebrow" data-i18n="ginasio.plans.eyebrow">Planos</p>
@@ -149,9 +150,6 @@
           <p class="section-desc" data-i18n="ginasio.plans.desc">Inscrição anual de 6.500 Kz obrigatória na primeira visita. Documentos: cópia do BI/cédula/passaporte, atestado médico e 2 fotos tipo passe.</p>
         </div>
         <div class="grid-3" id="plansPreview"></div>
-        <div class="text-center mt-3">
-          <a href="planos.html" class="btn btn-outline">Ver todos os planos e preços</a>
-        </div>
       </div>
     </section>
 
@@ -173,7 +171,7 @@
       </div>
     </section>
 
-    <section class="section section-gym-explore">
+    <section class="section section-gym-explore" id="equipamento">
       <div class="container">
         <div class="section-header reveal">
           <p class="section-eyebrow" data-i18n="home.gym.eyebrow">O ginásio</p>

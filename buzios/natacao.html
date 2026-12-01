@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261109c">
+  <link rel="stylesheet" href="css/styles.css?v=20261201a">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -141,6 +141,35 @@
         </div>
       </div>
     </section>
+
+    <!-- Promoção de Dezembro (auto-hides after 31 Dec 2026) -->
+    <section class="promo-dezembro" id="promoDezembro" hidden>
+      <img class="promo-dezembro-bg" src="images/promo-dezembro-natacao.jpg" alt="Piscina Búzios Health Club" width="1400" height="1050" loading="lazy">
+      <div class="promo-dezembro-overlay" aria-hidden="true"></div>
+      <div class="container">
+        <span class="promo-dezembro-badge">Promoção de Dezembro</span>
+        <h2 class="promo-dezembro-title">Aulas de Natação<br>5× por semana</h2>
+        <p class="promo-dezembro-sub">Segunda a Sexta · Horário 18:50 – 19:50</p>
+        <div class="promo-dezembro-price">45.000 Kz <small>/ mês</small></div>
+        <p class="promo-dezembro-meta">
+          <span>Inscrição: 10.500 Kz</span>
+          <span>·</span>
+          <span>Válido até 31 de Dezembro</span>
+        </p>
+        <div class="promo-dezembro-actions">
+          <a href="inscricao.html?promo=dezembro-natacao" class="btn btn-accent">Inscrever-me nesta promoção</a>
+        </div>
+      </div>
+    </section>
+    <script>
+      (function () {
+        var end = new Date('2026-12-31T23:59:59+01:00').getTime();
+        if (Date.now() < end) {
+          var el = document.getElementById('promoDezembro');
+          if (el) el.hidden = false;
+        }
+      })();
+    </script>
 
     <section class="section" style="background: var(--color-surface-soft);" id="mensalidades">
       <div class="container">

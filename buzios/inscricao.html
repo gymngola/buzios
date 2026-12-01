@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261108f">
+  <link rel="stylesheet" href="css/styles.css?v=20261201a">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -874,15 +874,47 @@
     const params = new URLSearchParams(location.search);
     const prePlan = params.get('plano');
     const preArea = params.get('area');
-    if (preArea && ['ginasio', 'natacao', 'ambos'].includes(preArea)) {
+    const prePromo = params.get('promo');
+
+    // December swimming promo (auto-expires 31 Dec 2026)
+    const PROMO_END = new Date('2026-12-31T23:59:59+01:00').getTime();
+    const isPromoActive = prePromo === 'dezembro-natacao' && Date.now() < PROMO_END;
+
+    if (isPromoActive) {
+      areaSelect.value = 'natacao';
+      syncAreaUI();
+      const swimTypeEl = document.getElementById('eSwimType');
+      const swimModuleEl = document.getElementById('eSwimModule');
+      const swimFreqEl = document.getElementById('eSwimFreq');
+      if (swimTypeEl) {
+        swimTypeEl.value = 'mensal';
+        swimTypeEl.dispatchEvent(new Event('change'));
+      }
+      if (swimModuleEl) swimModuleEl.value = 'mensal'; // Natação 6–99 anos
+      if (swimFreqEl) swimFreqEl.value = '5x';
+      const notesEl = document.getElementById('eNotes');
+      if (notesEl && !notesEl.value) {
+        notesEl.value = 'Promoção de Dezembro — Aulas de Natação 5×/semana (18:50–19:50). Valor: 45.000 Kz + inscrição 10.500 Kz.';
+      }
+      // Visual badge
+      const formEl = document.getElementById('enrollForm');
+      if (formEl && !document.getElementById('promoBadge')) {
+        const badge = document.createElement('div');
+        badge.id = 'promoBadge';
+        badge.style.cssText = 'background:linear-gradient(135deg,#0f2a24,#1a3d34);color:#fff;padding:0.85rem 1.1rem;border-radius:10px;margin-bottom:1.25rem;font-size:0.9rem;line-height:1.4;border:1px solid rgba(255,255,255,0.12)';
+        badge.innerHTML = '<strong style="display:block;margin-bottom:0.25rem">Promoção de Dezembro</strong>Aulas de Natação 5× por semana · 45.000 Kz/mês · Horário 18:50–19:50';
+        formEl.insertBefore(badge, formEl.firstChild);
+      }
+      updateTotal();
+    } else if (preArea && ['ginasio', 'natacao', 'ambos'].includes(preArea)) {
       areaSelect.value = preArea;
       syncAreaUI();
     }
     if (prePlan) {
       applyPrePlan(prePlan);
-    } else if (!preArea) {
+    } else if (!preArea && !isPromoActive) {
       syncAreaUI();
-    } else {
+    } else if (!isPromoActive) {
       updateTotal();
     }
 
@@ -1050,7 +1082,8 @@
         attachments,
         acceptedRegulamento: true,
         status: 'novo',
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        promo: isPromoActive ? 'dezembro-natacao' : null
       };
 
       try {

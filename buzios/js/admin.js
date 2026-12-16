@@ -4209,16 +4209,17 @@
     const planEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
     const membership = ($('#cMembership') && $('#cMembership').value) || '';
     const mode = payMode || 'none';
+    const today = todayISO();
 
     if (planStart && planEnd && planEnd < planStart) {
       return {
         ok: false,
         error:
-          'Fim do plano (' +
-          formatDatePT(planEnd) +
-          ') é anterior ao início (' +
+          'Datas incoerentes. Início ' +
           formatDatePT(planStart) +
-          '). Corrija as datas.'
+          ' · Fim ' +
+          formatDatePT(planEnd) +
+          ' (fim antes do início). Corrija o dia, mês ou ano de uma das datas.'
       };
     }
 
@@ -4230,11 +4231,13 @@
       return {
         ok: false,
         error:
-          'Membership Activo com fim do plano no passado (' +
+          'Não é possível guardar como Activo. Fim do plano: ' +
           formatDatePT(planEnd) +
-          ', há ' +
+          ' (há ' +
           Math.abs(days) +
-          ' d). Corrija o ano/data ou use «Pagar e renovar».'
+          ' d — hoje é ' +
+          formatDatePT(today) +
+          '). Corrija o dia, mês ou ano do fim, ou use «Pagar e renovar».'
       };
     }
     return { ok: true };
@@ -4251,6 +4254,7 @@
     const payMode = typeof getSelectedPayMode === 'function' ? getSelectedPayMode() : 'none';
     const days = planEnd ? daysUntil(planEnd) : null;
     const pastEnd = days !== null && days < 0;
+    const today = todayISO();
 
     if (plusBtn) {
       if (pastEnd) plusBtn.removeAttribute('hidden');
@@ -4263,7 +4267,11 @@
       hint.hidden = false;
       hint.className = 'plan-date-hint is-danger';
       hint.textContent =
-        'Fim do plano é anterior ao início. Corrija as datas antes de guardar.';
+        'Datas incoerentes. Início ' +
+        formatDatePT(planStart) +
+        ' · Fim ' +
+        formatDatePT(planEnd) +
+        ' (fim antes do início). Corrija o dia, mês ou ano.';
       return;
     }
 
@@ -4287,17 +4295,25 @@
         hint.hidden = false;
         hint.className = 'plan-date-hint is-danger';
         hint.textContent =
-          'Após guardar: Expirado · Em dívida (fim há ' +
+          'Não é possível guardar como Activo. Fim: ' +
+          formatDatePT(planEnd) +
+          ' (há ' +
           Math.abs(days) +
-          ' d). Activo não grava com data no passado — corrija o fim ou use «Pagar e renovar».';
+          ' d — hoje ' +
+          formatDatePT(today) +
+          '). Corrija dia, mês ou ano do fim, ou use «Pagar e renovar». (Ano +1 só se o erro for o ano.)';
         return;
       }
       hint.hidden = false;
       hint.className = 'plan-date-hint is-warn';
       hint.textContent =
-        'Fim do plano no passado (há ' +
+        'Fim do plano no passado: ' +
+        formatDatePT(planEnd) +
+        ' (há ' +
         Math.abs(days) +
-        ' d). Estado derivado: Expirado · Em dívida.';
+        ' d — hoje ' +
+        formatDatePT(today) +
+        '). Estado derivado: Expirado · Em dívida.';
       return;
     }
 
@@ -4306,8 +4322,8 @@
       hint.className = 'plan-date-hint is-ok';
       hint.textContent =
         days === 0
-          ? 'Fim do plano é hoje — Activo mantém-se até ao fim do dia.'
-          : 'Após guardar: Activo (vence em ' + days + ' d).';
+          ? 'Fim do plano é hoje (' + formatDatePT(planEnd) + ') — Activo mantém-se até ao fim do dia.'
+          : 'Após guardar: Activo · fim ' + formatDatePT(planEnd) + ' (vence em ' + days + ' d).';
       return;
     }
 

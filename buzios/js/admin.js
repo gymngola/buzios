@@ -4438,17 +4438,22 @@
     document.querySelectorAll('#clientModal .client-tab').forEach(btn => {
       const on = btn.getAttribute('data-tab') === key;
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.classList.toggle('is-active', on);
     });
     document.querySelectorAll('#clientModal .client-tab-panel').forEach(panel => {
       const on = panel.getAttribute('data-tab-panel') === key;
-      if (on) panel.removeAttribute('hidden');
-      else panel.setAttribute('hidden', '');
+      if (on) {
+        panel.removeAttribute('hidden');
+        panel.style.display = '';
+      } else {
+        panel.setAttribute('hidden', '');
+        panel.style.display = 'none';
+      }
     });
-    if (key === 'historico' && editingClientId) {
-      // ensure history is loaded / visible
+    if (key === 'historico' && typeof editingClientId !== 'undefined' && editingClientId) {
       const host = $('#cHistoryHost');
       if (host && (!host.innerHTML || host.innerHTML.indexOf('A carregar') >= 0)) {
-        loadClientHistory(editingClientId);
+        if (typeof loadClientHistory === 'function') loadClientHistory(editingClientId);
       }
     }
   }
@@ -5182,21 +5187,27 @@
   $('#copyClientPhonesBtn')?.addEventListener('click', copyClientPhones);
   $('#refreshAuditBtn')?.addEventListener('click', () => loadAuditLog());
 
-  // Client modal: tab navigation
-  document.querySelectorAll('#clientModal .client-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      setClientTab(btn.getAttribute('data-tab'));
-      const scroll = document.querySelector('#clientModal .client-modal-scroll');
-      if (scroll) scroll.scrollTop = 0;
-    });
-  });
-  // Status chips → jump to Resumo dates
-  $('#cStatusChips')?.addEventListener('click', () => {
-    setClientTab('resumo');
-    const end = $('#cPlanEnd');
-    if (end) {
-      end.focus();
-      end.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Client modal: tab navigation (delegated — survives re-renders / late DOM)
+  $('#clientModal')?.addEventListener('click', (e) => {
+    const tabBtn = e.target && e.target.closest && e.target.closest('.client-tab');
+    if (tabBtn && tabBtn.closest('#clientModal')) {
+      e.preventDefault();
+      const key = tabBtn.getAttribute('data-tab');
+      if (key) {
+        setClientTab(key);
+        const scroll = document.querySelector('#clientModal .client-modal-scroll');
+        if (scroll) scroll.scrollTop = 0;
+      }
+      return;
+    }
+    // Status chips → jump to Resumo dates
+    if (e.target && e.target.closest && e.target.closest('#cStatusChips')) {
+      setClientTab('resumo');
+      const end = $('#cPlanEnd');
+      if (end) {
+        end.focus();
+        end.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
   });
 

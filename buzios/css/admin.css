@@ -769,20 +769,20 @@ a { color: var(--admin-accent); }
 /* Sticky client header */
 .client-modal-header {
   flex-shrink: 0;
-  padding: 1rem 1.25rem 0.65rem;
+  padding: 0.85rem 1.15rem 0.55rem;
   padding-right: 2.75rem;
   border-bottom: 1px solid #e8ecee;
   background: #fff;
 }
 .cm-identity {
   display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.45rem;
 }
 .cm-avatar.client-photo-avatar {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
 }
 .cm-identity-fields {
@@ -790,21 +790,22 @@ a { color: var(--admin-accent); }
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 .cm-name {
   width: 100%;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
-  border: 1px solid transparent;
+  border: 1px solid #e4e9ec;
   border-radius: 8px;
-  padding: 0.25rem 0.4rem;
-  background: transparent;
+  padding: 0.35rem 0.5rem;
+  background: #fafbfc;
   color: #0f2a32;
+  line-height: 1.25;
 }
 .cm-name:hover, .cm-name:focus {
-  border-color: #d0d8dc;
-  background: #fafbfc;
+  border-color: #c5d0d6;
+  background: #fff;
   outline: none;
 }
 .cm-meta-row {
@@ -816,23 +817,23 @@ a { color: var(--admin-accent); }
   flex: 1;
   min-width: 0;
   font-size: 0.88rem;
-  border: 1px solid transparent;
+  border: 1px solid #e4e9ec;
   border-radius: 8px;
-  padding: 0.2rem 0.4rem;
-  background: transparent;
+  padding: 0.3rem 0.5rem;
+  background: #fafbfc;
 }
 .cm-phone:hover, .cm-phone:focus {
-  border-color: #d0d8dc;
-  background: #fafbfc;
+  border-color: #c5d0d6;
+  background: #fff;
   outline: none;
 }
 .cm-member-wrap { flex-shrink: 0; }
 .cm-member {
-  width: 4.2rem;
+  width: 4.5rem;
   font-size: 0.82rem;
   border: 1px solid #e4e9ec;
   border-radius: 8px;
-  padding: 0.2rem 0.35rem;
+  padding: 0.3rem 0.35rem;
   background: #f7f9fa;
   text-align: center;
 }
@@ -863,11 +864,13 @@ a { color: var(--admin-accent); }
   background: #f7f9fa;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  z-index: 1;
+  position: relative;
 }
 .client-tab {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.7rem 0.5rem;
+  padding: 0.75rem 0.5rem;
   border: none;
   background: transparent;
   font-size: 0.82rem;
@@ -876,12 +879,16 @@ a { color: var(--admin-accent); }
   cursor: pointer;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  z-index: 2;
 }
 .client-tab:hover {
   color: #1a2a30;
   background: #eef3f5;
 }
-.client-tab[aria-selected="true"] {
+.client-tab[aria-selected="true"],
+.client-tab.is-active {
   color: #c45c26;
   border-bottom-color: #c45c26;
   background: #fff;

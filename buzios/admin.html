@@ -619,8 +619,15 @@
             </div>
             <div class="form-grid-2">
               <div class="form-row"><label>Início do plano</label><input type="date" id="cPlanStart"></div>
-              <div class="form-row"><label>Fim do plano (vence)</label><input type="date" id="cPlanEnd"></div>
+              <div class="form-row">
+                <label>Fim do plano (vence)</label>
+                <div class="plan-end-row">
+                  <input type="date" id="cPlanEnd">
+                  <button type="button" id="cPlanEndPlusYear" class="plan-end-plus-year" hidden title="Adicionar 1 ano à data de fim (corrige erro de ano)">Ano +1</button>
+                </div>
+              </div>
             </div>
+            <p id="cPlanDateHint" class="plan-date-hint" hidden role="status" aria-live="polite"></p>
             <div class="form-grid-2">
               <div class="form-row"><label>Membership</label>
                 <select id="cMembership">

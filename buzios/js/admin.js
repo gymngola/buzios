@@ -4199,6 +4199,123 @@
     return map[v] || v || '';
   }
 
+  /**
+   * Validate plan dates vs membership before save.
+   * payMode 'activate' | 'renew' update dates first — skip the past-end block for those.
+   * Returns { ok: true } or { ok: false, error: string }.
+   */
+  function validateClientPlanDates(payMode) {
+    const planStart = ($('#cPlanStart') && $('#cPlanStart').value) || '';
+    const planEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
+    const membership = ($('#cMembership') && $('#cMembership').value) || '';
+    const mode = payMode || 'none';
+
+    if (planStart && planEnd && planEnd < planStart) {
+      return {
+        ok: false,
+        error:
+          'Fim do plano (' +
+          formatDatePT(planEnd) +
+          ') é anterior ao início (' +
+          formatDatePT(planStart) +
+          '). Corrija as datas.'
+      };
+    }
+
+    // activate/renew rewrite planEnd to a future date before persist
+    if (mode === 'activate' || mode === 'renew') return { ok: true };
+
+    const days = planEnd ? daysUntil(planEnd) : null;
+    if (membership === 'activo' && days !== null && days < 0) {
+      return {
+        ok: false,
+        error:
+          'Membership Activo com fim do plano no passado (' +
+          formatDatePT(planEnd) +
+          ', há ' +
+          Math.abs(days) +
+          ' d). Corrija o ano/data ou use «Pagar e renovar».'
+      };
+    }
+    return { ok: true };
+  }
+
+  /** Live hint under plan dates + Ano+1 visibility (mirrors enrichClient rules). */
+  function updatePlanDateHint() {
+    const hint = $('#cPlanDateHint');
+    const plusBtn = $('#cPlanEndPlusYear');
+    const planStart = ($('#cPlanStart') && $('#cPlanStart').value) || '';
+    const planEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
+    const membership = ($('#cMembership') && $('#cMembership').value) || '';
+    const billing = ($('#cBilling') && $('#cBilling').value) || '';
+    const payMode = typeof getSelectedPayMode === 'function' ? getSelectedPayMode() : 'none';
+    const days = planEnd ? daysUntil(planEnd) : null;
+    const pastEnd = days !== null && days < 0;
+
+    if (plusBtn) {
+      if (pastEnd) plusBtn.removeAttribute('hidden');
+      else plusBtn.setAttribute('hidden', '');
+    }
+
+    if (!hint) return;
+
+    if (planStart && planEnd && planEnd < planStart) {
+      hint.hidden = false;
+      hint.className = 'plan-date-hint is-danger';
+      hint.textContent =
+        'Fim do plano é anterior ao início. Corrija as datas antes de guardar.';
+      return;
+    }
+
+    // Manual overrides not flipped by planEnd
+    if (
+      membership === 'suspenso' ||
+      membership === 'cancelado' ||
+      membership === 'arquivado' ||
+      membership === 'pendente' ||
+      billing === 'isento' ||
+      billing === 'desistente'
+    ) {
+      hint.hidden = true;
+      hint.textContent = '';
+      hint.className = 'plan-date-hint';
+      return;
+    }
+
+    if (pastEnd && (payMode === 'none' || payMode === 'only')) {
+      if (membership === 'activo') {
+        hint.hidden = false;
+        hint.className = 'plan-date-hint is-danger';
+        hint.textContent =
+          'Após guardar: Expirado · Em dívida (fim há ' +
+          Math.abs(days) +
+          ' d). Activo não grava com data no passado — corrija o fim ou use «Pagar e renovar».';
+        return;
+      }
+      hint.hidden = false;
+      hint.className = 'plan-date-hint is-warn';
+      hint.textContent =
+        'Fim do plano no passado (há ' +
+        Math.abs(days) +
+        ' d). Estado derivado: Expirado · Em dívida.';
+      return;
+    }
+
+    if (membership === 'activo' && days !== null && days >= 0) {
+      hint.hidden = false;
+      hint.className = 'plan-date-hint is-ok';
+      hint.textContent =
+        days === 0
+          ? 'Fim do plano é hoje — Activo mantém-se até ao fim do dia.'
+          : 'Após guardar: Activo (vence em ' + days + ' d).';
+      return;
+    }
+
+    hint.hidden = true;
+    hint.textContent = '';
+    hint.className = 'plan-date-hint';
+  }
+
   function updateClientStatusChips(client) {
     const host = $('#cStatusChips');
     if (!host) return;
@@ -4234,6 +4351,7 @@
       }
     }
     host.innerHTML = chips.join('');
+    updatePlanDateHint();
   }
 
   function updatePayPreview() {
@@ -5026,7 +5144,7 @@
   // Plan select → fill price / cycle / custom name
   $('#cPlanSelect')?.addEventListener('change', () => applyPlanFromSelect());
 
-  // Auto end-date suggestion + chips
+  // Auto end-date suggestion + chips + plan-date safety hint
   ['cPlanStart', 'cCycle'].forEach(id => {
     $('#' + id)?.addEventListener('change', () => {
       suggestPlanEnd();
@@ -5039,6 +5157,20 @@
       updateClientStatusChips();
       updatePayPreview();
     });
+  });
+  // Live hint while picking dates (input fires before change on some browsers)
+  ['cPlanStart', 'cPlanEnd'].forEach(id => {
+    $('#' + id)?.addEventListener('input', () => updateClientStatusChips());
+  });
+  $('#cPlanEndPlusYear')?.addEventListener('click', () => {
+    const el = $('#cPlanEnd');
+    if (!el || !el.value || !/^\d{4}-\d{2}-\d{2}$/.test(el.value)) return;
+    const parts = el.value.split('-');
+    const y = Number(parts[0]) + 1;
+    if (!Number.isFinite(y) || y < 2000 || y > 2100) return;
+    el.value = y + '-' + parts[1] + '-' + parts[2];
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    toast('Fim do plano: ' + formatDatePT(el.value));
   });
   $('#cPayAmount')?.addEventListener('input', () => updatePayPreview());
   // Only push plan/addon totals into pay amount when staff is actually registering a payment
@@ -5203,7 +5335,10 @@
   }
 
   document.querySelectorAll('input[name="cPayMode"]').forEach(radio => {
-    radio.addEventListener('change', () => ensurePayFieldsForMode(getSelectedPayMode()));
+    radio.addEventListener('change', () => {
+      ensurePayFieldsForMode(getSelectedPayMode());
+      updatePlanDateHint();
+    });
   });
 
   function resetPayModeToNone() {
@@ -5425,6 +5560,13 @@
       ? (store.clients || []).find(x => x.id === editingClientId)
       : null;
     const payMode = getSelectedPayMode();
+
+    // Hard block: inverted dates, or Activo with past planEnd (unless activate/renew)
+    const dateCheck = validateClientPlanDates(payMode);
+    if (!dateCheck.ok) {
+      updatePlanDateHint();
+      return toast(dateCheck.error);
+    }
 
     // New client + payment in one go is allowed (readClientForm assigns id).
     if (!(await confirmPayMode(payMode, existing))) return;

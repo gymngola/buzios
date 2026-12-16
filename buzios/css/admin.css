@@ -1022,6 +1022,56 @@ a { color: var(--admin-accent); }
 .c-chip.is-muted { background: #eef0f2; color: #667; }
 .c-chip.is-info { background: #e3eef8; color: #1a4f7a; }
 
+/* Plan date safety (Clientes modal) */
+.plan-end-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.plan-end-row input[type="date"] {
+  flex: 1;
+  min-width: 0;
+}
+.plan-end-plus-year {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid #d0d5db;
+  background: #f7f8fa;
+  color: #334;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.plan-end-plus-year:hover {
+  background: #eef2f4;
+  border-color: #b8c0cc;
+}
+.plan-date-hint {
+  margin: 0.35rem 0 0.65rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.plan-date-hint.is-danger {
+  background: #fde8e8;
+  border: 1px solid #f5c2c0;
+  color: #7a1f1a;
+}
+.plan-date-hint.is-warn {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  color: #7a5c00;
+}
+.plan-date-hint.is-ok {
+  background: #e4f5ea;
+  border: 1px solid #b7e0c4;
+  color: #1a6b3a;
+}
+
 /* Quick actions */
 .client-quick-actions {
   display: flex;

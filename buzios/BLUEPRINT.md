@@ -345,6 +345,10 @@ Address: Rua 21-C, travessa 5, nº 57-59, Bairro do Benfica · Kifica (Rua do gi
 
 ## 9. Change log (blueprint)
 
+### 2026-12-15
+
+- **Client plan-date safety:** Guardar cliente **blocks** when (1) Fim do plano &lt; Início, or (2) Membership = Activo with Fim in the past — unless payment mode is **Pagar e activar** / **Pagar e renovar** (those rewrite the end date). Toast + live hint under the date fields explain the derived state before save. **Ano +1** button appears next to Fim when the end date is past (common year typo). Does not change `enrichClient` rules for suspenso / pendente / isento / etc.
+
 ### 2026-11-28
 
 - **Payment retention:** client `payments[]` kept up to **1000** newest on add/edit/delete (was 50). Admin-only (`js/admin.js`); Worker stores whatever array is sent. Already-truncated rows under the old 50-cap are not recoverable.

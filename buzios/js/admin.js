@@ -1986,8 +1986,7 @@
     }
     renderClientPhoto(c || {});
     if (opts && opts.keepDocsOpen) {
-      const docsSec = document.querySelector('#clientModal [data-section="docs"]');
-      if (docsSec) setClientSectionOpen(docsSec, true);
+      setClientTab('dados');
     }
   }
 
@@ -4163,6 +4162,7 @@
     }
     suggestPlanEnd();
     updateClientStatusChips();
+    updatePlanSummaryLine();
     syncPayAmountWithAnnual();
   }
 
@@ -4433,6 +4433,62 @@
     }
   }
 
+  function setClientTab(tabKey) {
+    const key = tabKey || 'resumo';
+    document.querySelectorAll('#clientModal .client-tab').forEach(btn => {
+      const on = btn.getAttribute('data-tab') === key;
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('#clientModal .client-tab-panel').forEach(panel => {
+      const on = panel.getAttribute('data-tab-panel') === key;
+      if (on) panel.removeAttribute('hidden');
+      else panel.setAttribute('hidden', '');
+    });
+    if (key === 'historico' && editingClientId) {
+      // ensure history is loaded / visible
+      const host = $('#cHistoryHost');
+      if (host && (!host.innerHTML || host.innerHTML.indexOf('A carregar') >= 0)) {
+        loadClientHistory(editingClientId);
+      }
+    }
+  }
+
+  function updatePlanSummaryLine(client) {
+    const el = $('#cPlanSummary');
+    if (!el) return;
+    const planName = (($('#cPlan') && $('#cPlan').value) ||
+      ($('#cPlanSelect') && $('#cPlanSelect').selectedOptions[0] && $('#cPlanSelect').selectedOptions[0].text) ||
+      (client && client.plan) || '').trim();
+    const price = ($('#cPrice') && $('#cPrice').value) || (client && client.price) || '';
+    const cycle = ($('#cCycle') && $('#cCycle').value) || (client && client.cycle) || '';
+    const start = ($('#cPlanStart') && $('#cPlanStart').value) || (client && client.planStart) || '';
+    const end = ($('#cPlanEnd') && $('#cPlanEnd').value) || (client && client.planEnd) || '';
+    const parts = [];
+    if (planName && planName !== '— Escolher plano —' && planName !== '__custom') parts.push(planName);
+    if (price !== '' && price != null) {
+      const n = Number(price);
+      parts.push((Number.isFinite(n) ? n.toLocaleString('pt') : price) + ' Kz');
+    }
+    if (cycle) {
+      const cycleLabels = { mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual', pacote: 'Pacote' };
+      parts.push(cycleLabels[cycle] || cycle);
+    }
+    if (start || end) {
+      const a = start ? formatDatePT(start) : '—';
+      const b = end ? formatDatePT(end) : '—';
+      parts.push(a + ' → ' + b);
+    }
+    if (!parts.length) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    el.hidden = false;
+    el.textContent = parts.join(' · ');
+  }
+
+
+
   // —— Client modal dirty-close guard ——
   // Only real user edits count (isTrusted). No snapshot compare — async
   // history/trainings/docs re-renders were causing false "Fechar sem guardar?".
@@ -4616,8 +4672,7 @@
         resetPayModeToNone();
       }
       // Open payment section so staff sees the option
-      const paySection = $('#cPaySection');
-      if (paySection) setClientSectionOpen(paySection, true);
+      setClientTab('pagamento');
     } else if (typeof resetPayModeToNone === 'function') {
       resetPayModeToNone();
     } else {
@@ -4657,30 +4712,8 @@
       }
     }
 
-    // Core sections open; collapsible ones depend on content
-    document.querySelectorAll('#clientModal .client-section').forEach(sec => {
-      const key = sec.getAttribute('data-section');
-      const isCollapsible = sec.classList.contains('is-collapsible');
-      if (!isCollapsible) {
-        setClientSectionOpen(sec, true);
-        return;
-      }
-      if (key === 'registar-pagamento') {
-        // Open when action is likely needed (debt / expired)
-        const inDebt = c && (c.billingStatus === 'em_divida' || c.billingStatus === 'atrasado' || c._expired);
-        setClientSectionOpen(sec, !!(id && inDebt));
-      } else if (key === 'historico-pagamentos') {
-        const hasPay = !!(c && c.payments && c.payments.length);
-        setClientSectionOpen(sec, !!(id && hasPay));
-      } else if (key === 'docs') {
-        const n = c ? clientAttachments(c).length : 0;
-        setClientSectionOpen(sec, n > 0);
-      } else if (key === 'treinos') {
-        setClientSectionOpen(sec, false);
-      } else {
-        setClientSectionOpen(sec, false);
-      }
-    });
+    // Default tab: Dados for new clients, Resumo for existing
+    setClientTab(id ? 'resumo' : 'dados');
 
     const docsHost = $('#cDocsHost');
     if (docsHost) {
@@ -4690,6 +4723,7 @@
     renderClientPhoto(c);
     updateDupWarn(c?.phone || '', id);
     updateClientStatusChips(c);
+    updatePlanSummaryLine(c);
     updatePayPreview();
     suggestPlanEnd();
 
@@ -5148,17 +5182,37 @@
   $('#copyClientPhonesBtn')?.addEventListener('click', copyClientPhones);
   $('#refreshAuditBtn')?.addEventListener('click', () => loadAuditLog());
 
-  // Client modal: collapsible sections
-  document.querySelectorAll('#clientModal .client-section-head').forEach(btn => {
+  // Client modal: tab navigation
+  document.querySelectorAll('#clientModal .client-tab').forEach(btn => {
     btn.addEventListener('click', () => {
-      const section = btn.closest('.client-section');
-      const open = btn.getAttribute('aria-expanded') !== 'true';
-      setClientSectionOpen(section, open);
+      setClientTab(btn.getAttribute('data-tab'));
+      const scroll = document.querySelector('#clientModal .client-modal-scroll');
+      if (scroll) scroll.scrollTop = 0;
     });
+  });
+  // Status chips → jump to Resumo dates
+  $('#cStatusChips')?.addEventListener('click', () => {
+    setClientTab('resumo');
+    const end = $('#cPlanEnd');
+    if (end) {
+      end.focus();
+      end.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   });
 
   // Plan select → fill price / cycle / custom name
   $('#cPlanSelect')?.addEventListener('change', () => applyPlanFromSelect());
+  ['cPrice', 'cPlan'].forEach(id => {
+    $('#' + id)?.addEventListener('input', () => updatePlanSummaryLine());
+    $('#' + id)?.addEventListener('change', () => updatePlanSummaryLine());
+  });
+
+  $('#cName')?.addEventListener('input', () => {
+    const initials = $('#cPhotoInitials');
+    if (initials && initials.style.display !== 'none') {
+      initials.textContent = clientInitials(($('#cName') && $('#cName').value) || '');
+    }
+  });
 
   // Auto end-date suggestion + chips + plan-date safety hint
   ['cPlanStart', 'cCycle'].forEach(id => {
@@ -5166,17 +5220,22 @@
       suggestPlanEnd();
       updatePayPreview();
       updateClientStatusChips();
+      updatePlanSummaryLine();
     });
   });
   ['cPlanEnd', 'cMembership', 'cBilling'].forEach(id => {
     $('#' + id)?.addEventListener('change', () => {
       updateClientStatusChips();
+      updatePlanSummaryLine();
       updatePayPreview();
     });
   });
   // Live hint while picking dates (input fires before change on some browsers)
   ['cPlanStart', 'cPlanEnd'].forEach(id => {
-    $('#' + id)?.addEventListener('input', () => updateClientStatusChips());
+    $('#' + id)?.addEventListener('input', () => {
+      updateClientStatusChips();
+      updatePlanSummaryLine();
+    });
   });
   $('#cPlanEndPlusYear')?.addEventListener('click', () => {
     const el = $('#cPlanEnd');
@@ -5256,13 +5315,12 @@
     }
   });
   $('#cQaRenew')?.addEventListener('click', () => {
-    const sec = $('#cPaySection');
-    setClientSectionOpen(sec, true);
-    const scroll = document.querySelector('#clientModal .client-modal-scroll');
-    if (sec && scroll) {
-      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setClientTab('pagamento');
+    const renew = $('#cPayModeRenew');
+    if (renew) renew.checked = true;
     updatePayPreview();
+    const scroll = document.querySelector('#clientModal .client-modal-scroll');
+    if (scroll) scroll.scrollTop = 0;
     $('#cPayAmount')?.focus();
   });
 
@@ -6970,8 +7028,8 @@
     host = document.createElement('div');
     host.id = 'cHistoryHost';
     host.className = 'client-history-block';
-    const sectionBody = document.querySelector('#cHistorySection .client-section-body');
-    if (sectionBody) sectionBody.appendChild(host);
+    const section = $('#cHistorySection') || $('#panelHistorico');
+    if (section) section.appendChild(host);
     return host;
   }
 

@@ -475,8 +475,29 @@
   <div class="modal-backdrop" id="clientModal">
     <div class="modal client-modal">
       <button type="button" class="modal-close" id="closeClientModal" aria-label="Fechar">×</button>
-      <div class="client-modal-scroll">
-        <h2 id="clientModalTitle">Cliente</h2>
+
+      <!-- Sticky identity header -->
+      <div class="client-modal-header" id="clientModalHeader">
+        <div class="cm-identity">
+          <button type="button" class="client-photo-avatar cm-avatar" id="cPhotoAvatar" title="Ver foto ampliada" aria-label="Ver foto de perfil ampliada" disabled>
+            <img id="cPhotoImg" alt="" hidden>
+            <span id="cPhotoInitials" class="client-photo-initials">?</span>
+          </button>
+          <div class="cm-identity-fields">
+            <input type="text" id="cName" class="cm-name" placeholder="Nome do cliente" autocomplete="name" aria-label="Nome">
+            <div class="cm-meta-row">
+              <input type="tel" id="cPhone" class="cm-phone" placeholder="Telefone" inputmode="tel" autocomplete="tel" aria-label="Telefone">
+              <span class="cm-member-wrap"><label class="sr-only" for="cMemberNumber">Nº sócio</label><input type="number" id="cMemberNumber" class="cm-member" inputmode="numeric" min="1" step="1" placeholder="Nº" aria-label="Nº sócio"></span>
+            </div>
+          </div>
+        </div>
+        <div id="cStatusChips" class="client-status-chips" aria-live="polite"></div>
+        <p id="cPlanSummary" class="cm-plan-summary" hidden></p>
+        <div id="cQuickActions" class="client-quick-actions" style="display:none">
+          <button type="button" class="cq-btn" id="cQaWhatsApp" title="Abrir WhatsApp">WhatsApp</button>
+          <button type="button" class="cq-btn" id="cQaRenew" title="Ir para pagamento e renovar">Renovar</button>
+          <button type="button" class="cq-btn" id="cQaCopyPhone" title="Copiar telefone">Copiar tel.</button>
+        </div>
         <div id="cTrashBanner" class="client-trash-banner" style="display:none" role="status">
           Este cliente está na <strong>lixeira</strong> (recuperável 30 dias).
           <button type="button" id="cTrashRestoreBtn" class="btn-secondary" style="margin-left:0.5rem">Restaurar cliente</button>
@@ -484,228 +505,110 @@
         <div id="cReenrollBanner" class="client-reenroll-banner" style="display:none" role="status">
           <strong>Precisa inscrição</strong> — sem pagamento há 90+ dias (ou nunca pagou). A inscrição anual foi pré-seleccionada.
         </div>
-        <div id="cStatusChips" class="client-status-chips" aria-live="polite"></div>
-        <div id="cQuickActions" class="client-quick-actions" style="display:none">
-          <button type="button" class="cq-btn" id="cQaWhatsApp" title="Abrir WhatsApp">WhatsApp</button>
-          <button type="button" class="cq-btn" id="cQaRenew" title="Ir para pagamento e renovar">Renovar</button>
-          <button type="button" class="cq-btn" id="cQaCopyPhone" title="Copiar telefone">Copiar tel.</button>
-        </div>
         <p id="cDupWarn" class="dup-warn" style="display:none"></p>
-        <p id="cSubLink" class="meta" style="display:none;margin-bottom:0.75rem"></p>
+        <p id="cSubLink" class="meta" style="display:none;margin-bottom:0.5rem"></p>
+      </div>
 
-        <!-- Dados -->
-        <section class="client-section" data-section="dados">
-          <button type="button" class="client-section-head" aria-expanded="true">
-            <span>Dados</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body">
-            <div class="client-photo-row" id="cPhotoRow">
-              <button type="button" class="client-photo-avatar" id="cPhotoAvatar" title="Ver foto ampliada" aria-label="Ver foto de perfil ampliada" disabled>
-                <img id="cPhotoImg" alt="" hidden>
-                <span id="cPhotoInitials" class="client-photo-initials">?</span>
-              </button>
-              <div class="client-photo-actions">
-                <label class="btn-secondary client-photo-upload-label">
-                  Foto de perfil
-                  <input type="file" id="cPhotoUpload" accept="image/*" hidden>
-                </label>
-                <button type="button" class="btn-secondary" id="cPhotoRemove" style="display:none">Remover foto</button>
-                <p id="cPhotoStatus" class="muted" style="font-size:0.75rem;margin:0.25rem 0 0;min-height:1.1em"></p>
-              </div>
-            </div>
-            <div class="form-row"><label>Nome</label><input type="text" id="cName" autocomplete="name"></div>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Telefone</label><input type="tel" id="cPhone" inputmode="tel" autocomplete="tel"></div>
-              <div class="form-row"><label>Email</label><input type="email" id="cEmail" autocomplete="email"></div>
-            </div>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Área</label>
-                <select id="cArea"><option value="ginasio">Ginásio</option><option value="natacao">Natação</option><option value="ambos">Ambos</option></select>
-              </div>
-              <div class="form-row"><label>Nº sócio</label><input type="number" id="cMemberNumber" inputmode="numeric" min="1" step="1" placeholder="ex. 1344"></div>
-            </div>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Data de nascimento</label><input type="date" id="cBirthDate"></div>
-              <div class="form-row"><label>Idade</label><input type="number" id="cAge" inputmode="numeric" min="1" max="120" step="1" placeholder="auto"></div>
-            </div>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Horário</label>
-                <select id="cSchedule">
-                  <option value="">—</option>
-                  <option value="05:00">05:00</option>
-                  <option value="06:00">06:00</option>
-                  <option value="07:00">07:00</option>
-                  <option value="08:00">08:00</option>
-                  <option value="09:00">09:00</option>
-                  <option value="10:00">10:00</option>
-                  <option value="11:00">11:00</option>
-                  <option value="14:00">14:00</option>
-                  <option value="15:00">15:00</option>
-                  <option value="16:00">16:00</option>
-                  <option value="17:00">17:00</option>
-                  <option value="18:00">18:00</option>
-                  <option value="19:00">19:00</option>
-                  <option value="20:00">20:00</option>
-                </select>
-              </div>
-              <div class="form-row"><label>Cartão de acesso</label>
-                <select id="cHasCard">
-                  <option value="">—</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
-              </div>
-            </div>
+      <!-- Tabs -->
+      <div class="client-tabs" role="tablist" aria-label="Secções do cliente">
+        <button type="button" class="client-tab" role="tab" data-tab="resumo" aria-selected="true" id="tabResumo">Resumo</button>
+        <button type="button" class="client-tab" role="tab" data-tab="pagamento" aria-selected="false" id="tabPagamento">Pagamento</button>
+        <button type="button" class="client-tab" role="tab" data-tab="historico" aria-selected="false" id="tabHistorico">Histórico</button>
+        <button type="button" class="client-tab" role="tab" data-tab="dados" aria-selected="false" id="tabDados">Dados</button>
+      </div>
+
+      <div class="client-modal-scroll">
+        <h2 id="clientModalTitle" class="sr-only">Cliente</h2>
+
+        <!-- TAB: Resumo -->
+        <div class="client-tab-panel" data-tab-panel="resumo" role="tabpanel" id="panelResumo">
+          <div class="form-row"><label>Plano</label>
+            <select id="cPlanSelect">
+              <option value="">— Escolher plano —</option>
+              <option value="__custom">Outro (escrever nome)</option>
+            </select>
           </div>
-        </section>
-
-        <!-- Plano & estado -->
-        <section class="client-section" data-section="plano">
-          <button type="button" class="client-section-head" aria-expanded="true">
-            <span>Plano &amp; estado</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body">
-            <div class="form-row"><label>Plano</label>
-              <select id="cPlanSelect">
-                <option value="">— Escolher plano —</option>
-                <option value="__custom">Outro (escrever nome)</option>
+          <div class="form-row" id="cPlanCustomRow" style="display:none">
+            <label>Nome do plano</label>
+            <input type="text" id="cPlan" placeholder="ex. Mensal ginásio">
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row"><label>Preço do período (Kz)</label><input type="number" id="cPrice" inputmode="decimal" min="0" step="100" placeholder="0"></div>
+            <div class="form-row"><label>Ciclo de faturação</label>
+              <select id="cCycle">
+                <option value="mensal">Mensal</option>
+                <option value="trimestral">Trimestral</option>
+                <option value="anual">Anual</option>
+                <option value="pacote">Pacote / avulso</option>
               </select>
             </div>
-            <div class="form-row" id="cPlanCustomRow" style="display:none">
-              <label>Nome do plano</label>
-              <input type="text" id="cPlan" placeholder="ex. Mensal ginásio">
-            </div>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Preço do período (Kz)</label><input type="number" id="cPrice" inputmode="decimal" min="0" step="100" placeholder="0"></div>
-              <div class="form-row"><label>Ciclo de faturação</label>
-                <select id="cCycle">
-                  <option value="mensal">Mensal</option>
-                  <option value="trimestral">Trimestral</option>
-                  <option value="anual">Anual</option>
-                  <option value="pacote">Pacote / avulso</option>
-                </select>
-              </div>
-            </div>
-            <div id="cAddonsBlock" style="margin-top:0.35rem;display:flex;flex-direction:column;gap:0.45rem">
-              <p class="muted" style="font-size:0.75rem;margin:0">Extras somam ao valor a cobrar neste pagamento (não alteram o preço do plano). Após pagar, desmarcam-se sozinhos.</p>
-              <label class="client-check-label" id="cAnnualFeeRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
-                <input type="checkbox" id="cAnnualFee" style="margin-top:0.2rem;width:auto">
-                <span>
-                  <strong>Inscrição anual (ginásio)</strong> — <span style="color:#c45c26" id="cAnnualFeePrice">6.500 Kz</span><br>
-                  <span class="muted" style="font-size:0.78rem;font-weight:400">Obrigatória na 1ª vez / após 90 dias de ausência.</span>
-                </span>
-              </label>
-              <label class="client-check-label" id="cSwimFeeRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
-                <input type="checkbox" id="cSwimFee" style="margin-top:0.2rem;width:auto">
-                <span>
-                  <strong>Inscrição escola de natação</strong> — <span style="color:#c45c26" id="cSwimFeePrice">10.500 Kz</span><br>
-                  <span class="muted" style="font-size:0.78rem;font-weight:400">Obrigatória na 1ª vez.</span>
-                </span>
-              </label>
-              <label class="client-check-label" id="cExtraAvaliacaoRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
-                <input type="checkbox" id="cExtraAvaliacao" style="margin-top:0.2rem;width:auto">
-                <span>
-                  <strong>Avaliação física (bioimpedância)</strong> — <span style="color:#c45c26" id="cExtraAvaliacaoPrice">5.000 Kz</span>
-                </span>
-              </label>
-              <label class="client-check-label" id="cExtraAvulsasRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
-                <input type="checkbox" id="cExtraAvulsas" style="margin-top:0.2rem;width:auto">
-                <span>
-                  <strong>Aulas avulsas (cartão 6 aulas)</strong> — <span style="color:#c45c26" id="cExtraAvulsasPrice">30.000 Kz</span>
-                </span>
-              </label>
-            </div>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Início do plano</label><input type="date" id="cPlanStart"></div>
-              <div class="form-row">
-                <label>Fim do plano (vence)</label>
-                <div class="plan-end-row">
-                  <input type="date" id="cPlanEnd">
-                  <button type="button" id="cPlanEndPlusYear" class="plan-end-plus-year" hidden title="Atalho: soma 1 ano ao fim. Só use se o erro for o ano — mês ou dia corrigem-se à mão.">Ano +1</button>
-                </div>
-              </div>
-            </div>
-            <p id="cPlanDateHint" class="plan-date-hint" hidden role="status" aria-live="polite"></p>
-            <div class="form-grid-2">
-              <div class="form-row"><label>Membership</label>
-                <select id="cMembership">
-                  <option value="pendente">Pendente</option>
-                  <option value="activo">Activo</option>
-                  <option value="expirado">Expirado</option>
-                  <option value="suspenso">Suspenso</option>
-                  <option value="cancelado">Cancelado</option>
-                  <option value="arquivado">Arquivado</option>
-                </select>
-              </div>
-              <div class="form-row"><label>Faturação</label>
-                <select id="cBilling">
-                  <option value="em_dia">Em dia</option>
-                  <option value="em_divida">Em dívida</option>
-                  <option value="atrasado">Atrasado</option>
-                  <option value="isento">Isento</option>
-                  <option value="desistente">Desistente</option>
-                </select>
-              </div>
-            </div>
           </div>
-        </section>
-
-        <!-- Emergência -->
-        <section class="client-section" data-section="emergencia">
-          <button type="button" class="client-section-head" aria-expanded="true">
-            <span>Contacto de emergência</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body">
-            <div class="form-grid-2">
-              <div class="form-row"><label>Nome</label><input type="text" id="cEmergencyName" placeholder="Nome"></div>
-              <div class="form-row"><label>Telefone</label><input type="tel" id="cEmergencyPhone" inputmode="tel" placeholder="Telefone"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Objectivos, condições médicas e notas -->
-        <section class="client-section" data-section="notas">
-          <button type="button" class="client-section-head" aria-expanded="true">
-            <span>Objectivos e notas</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body">
+          <div class="form-grid-2">
+            <div class="form-row"><label>Início do plano</label><input type="date" id="cPlanStart"></div>
             <div class="form-row">
-              <label for="cGoals">Objectivo de treino</label>
-              <textarea id="cGoals" rows="2" placeholder="Ex.: perder peso, ganhar massa, preparo físico…"></textarea>
-            </div>
-            <div class="form-row">
-              <label for="cMedical">Condições médicas</label>
-              <textarea id="cMedical" rows="2" placeholder="Ex.: nenhuma, hipertensão, lesão no joelho…"></textarea>
-            </div>
-            <div class="form-row">
-              <label for="cNotes">Notas internas</label>
-              <textarea id="cNotes" rows="2" placeholder="Observações da equipa…"></textarea>
+              <label>Fim do plano (vence)</label>
+              <div class="plan-end-row">
+                <input type="date" id="cPlanEnd">
+                <button type="button" id="cPlanEndPlusYear" class="plan-end-plus-year" hidden title="Atalho: soma 1 ano ao fim. Só use se o erro for o ano — mês ou dia corrigem-se à mão.">Ano +1</button>
+              </div>
             </div>
           </div>
-        </section>
-
-        <!-- Documentos (host filled by JS) -->
-        <section class="client-section is-collapsible" data-section="docs" id="cDocsSection">
-          <button type="button" class="client-section-head" aria-expanded="false">
-            <span>Documentos</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body" hidden>
-            <div id="cDocsHost"></div>
+          <p id="cPlanDateHint" class="plan-date-hint" hidden role="status" aria-live="polite"></p>
+          <div class="form-grid-2">
+            <div class="form-row"><label>Membership</label>
+              <select id="cMembership">
+                <option value="pendente">Pendente</option>
+                <option value="activo">Activo</option>
+                <option value="expirado">Expirado</option>
+                <option value="suspenso">Suspenso</option>
+                <option value="cancelado">Cancelado</option>
+                <option value="arquivado">Arquivado</option>
+              </select>
+            </div>
+            <div class="form-row"><label>Faturação</label>
+              <select id="cBilling">
+                <option value="em_dia">Em dia</option>
+                <option value="em_divida">Em dívida</option>
+                <option value="atrasado">Atrasado</option>
+                <option value="isento">Isento</option>
+                <option value="desistente">Desistente</option>
+              </select>
+            </div>
           </div>
-        </section>
+          <div id="cAddonsBlock" class="cm-extras-block">
+            <p class="muted" style="font-size:0.75rem;margin:0 0 0.35rem">Extras somam ao valor a cobrar neste pagamento (não alteram o preço do plano). Após pagar, desmarcam-se sozinhos.</p>
+            <label class="client-check-label" id="cAnnualFeeRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
+              <input type="checkbox" id="cAnnualFee" style="margin-top:0.2rem;width:auto">
+              <span>
+                <strong>Inscrição anual (ginásio)</strong> — <span style="color:#c45c26" id="cAnnualFeePrice">6.500 Kz</span><br>
+                <span class="muted" style="font-size:0.78rem;font-weight:400">Obrigatória na 1ª vez / após 90 dias de ausência.</span>
+              </span>
+            </label>
+            <label class="client-check-label" id="cSwimFeeRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
+              <input type="checkbox" id="cSwimFee" style="margin-top:0.2rem;width:auto">
+              <span>
+                <strong>Inscrição escola de natação</strong> — <span style="color:#c45c26" id="cSwimFeePrice">10.500 Kz</span><br>
+                <span class="muted" style="font-size:0.78rem;font-weight:400">Obrigatória na 1ª vez.</span>
+              </span>
+            </label>
+            <label class="client-check-label" id="cExtraAvaliacaoRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
+              <input type="checkbox" id="cExtraAvaliacao" style="margin-top:0.2rem;width:auto">
+              <span>
+                <strong>Avaliação física (bioimpedância)</strong> — <span style="color:#c45c26" id="cExtraAvaliacaoPrice">5.000 Kz</span>
+              </span>
+            </label>
+            <label class="client-check-label" id="cExtraAvulsasRow" style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500">
+              <input type="checkbox" id="cExtraAvulsas" style="margin-top:0.2rem;width:auto">
+              <span>
+                <strong>Aulas avulsas (cartão 6 aulas)</strong> — <span style="color:#c45c26" id="cExtraAvulsasPrice">30.000 Kz</span>
+              </span>
+            </label>
+          </div>
+        </div>
 
-        <!-- Registar pagamento (action — above all históricos) -->
-        <section class="client-section is-collapsible" data-section="registar-pagamento" id="cPaySection">
-          <button type="button" class="client-section-head" aria-expanded="false">
-            <span>Registar pagamento</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body" hidden>
+        <!-- TAB: Pagamento -->
+        <div class="client-tab-panel" data-tab-panel="pagamento" role="tabpanel" id="panelPagamento" hidden>
+          <section id="cPaySection">
             <div id="paymentBlock">
               <div class="form-grid-2">
                 <div class="form-row"><label>Valor (Kz)</label><input type="number" id="cPayAmount" inputmode="decimal" min="0" step="100" placeholder="Valor pago"></div>
@@ -748,41 +651,98 @@
                 Escolha a opção e use <strong>Guardar cliente</strong> em baixo — plano, dados e pagamento gravam de uma vez.
               </p>
             </div>
-          </div>
-        </section>
-
-        <!-- Histórico de treinos only -->
-        <section class="client-section is-collapsible" data-section="treinos" id="cTrainingsSection">
-          <button type="button" class="client-section-head" aria-expanded="false">
-            <span>Histórico de treinos</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body" hidden>
-            <div id="cTrainingsHost" class="client-trainings-block"></div>
-          </div>
-        </section>
-
-        <!-- Histórico do cliente (status, audit — no trainings / no payment list) -->
-        <section class="client-section is-collapsible" data-section="historico" id="cHistorySection">
-          <button type="button" class="client-section-head" aria-expanded="false">
-            <span>Histórico do cliente</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body" hidden>
-            <div id="cHistoryHost" class="client-history-block"></div>
-          </div>
-        </section>
-
-        <!-- Histórico de pagamentos (read-only list) -->
-        <section class="client-section is-collapsible" data-section="historico-pagamentos" id="cPayHistorySection">
-          <button type="button" class="client-section-head" aria-expanded="false">
-            <span>Histórico de pagamentos</span>
-            <svg class="client-section-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="client-section-body" hidden>
+          </section>
+          <div class="cm-pay-history-wrap">
+            <h3 class="client-subhead">Histórico de pagamentos</h3>
             <ul class="pay-history" id="cPayHistory"></ul>
           </div>
-        </section>
+        </div>
+
+        <!-- TAB: Histórico -->
+        <div class="client-tab-panel" data-tab-panel="historico" role="tabpanel" id="panelHistorico" hidden>
+          <div id="cHistorySection">
+            <div id="cHistoryHost" class="client-history-block"></div>
+          </div>
+          <div id="cTrainingsSection" style="margin-top:1rem">
+            <h3 class="client-subhead">Treinos</h3>
+            <div id="cTrainingsHost" class="client-trainings-block"></div>
+          </div>
+        </div>
+
+        <!-- TAB: Dados -->
+        <div class="client-tab-panel" data-tab-panel="dados" role="tabpanel" id="panelDados" hidden>
+          <div class="client-photo-row" id="cPhotoRow">
+            <div class="client-photo-actions">
+              <label class="btn-secondary client-photo-upload-label">
+                Foto de perfil
+                <input type="file" id="cPhotoUpload" accept="image/*" hidden>
+              </label>
+              <button type="button" class="btn-secondary" id="cPhotoRemove" style="display:none">Remover foto</button>
+              <p id="cPhotoStatus" class="muted" style="font-size:0.75rem;margin:0.25rem 0 0;min-height:1.1em"></p>
+            </div>
+          </div>
+          <div class="form-row"><label>Email</label><input type="email" id="cEmail" autocomplete="email"></div>
+          <div class="form-grid-2">
+            <div class="form-row"><label>Área</label>
+              <select id="cArea"><option value="ginasio">Ginásio</option><option value="natacao">Natação</option><option value="ambos">Ambos</option></select>
+            </div>
+            <div class="form-row"><label>Data de nascimento</label><input type="date" id="cBirthDate"></div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row"><label>Idade</label><input type="number" id="cAge" inputmode="numeric" min="1" max="120" step="1" placeholder="auto"></div>
+            <div class="form-row"><label>Horário</label>
+              <select id="cSchedule">
+                <option value="">—</option>
+                <option value="05:00">05:00</option>
+                <option value="06:00">06:00</option>
+                <option value="07:00">07:00</option>
+                <option value="08:00">08:00</option>
+                <option value="09:00">09:00</option>
+                <option value="10:00">10:00</option>
+                <option value="11:00">11:00</option>
+                <option value="14:00">14:00</option>
+                <option value="15:00">15:00</option>
+                <option value="16:00">16:00</option>
+                <option value="17:00">17:00</option>
+                <option value="18:00">18:00</option>
+                <option value="19:00">19:00</option>
+                <option value="20:00">20:00</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row"><label>Cartão de acesso</label>
+            <select id="cHasCard">
+              <option value="">—</option>
+              <option value="sim">Sim</option>
+              <option value="nao">Não</option>
+            </select>
+          </div>
+
+          <h3 class="client-subhead" style="margin-top:1rem">Contacto de emergência</h3>
+          <div class="form-grid-2">
+            <div class="form-row"><label>Nome</label><input type="text" id="cEmergencyName" placeholder="Nome"></div>
+            <div class="form-row"><label>Telefone</label><input type="tel" id="cEmergencyPhone" inputmode="tel" placeholder="Telefone"></div>
+          </div>
+
+          <h3 class="client-subhead" style="margin-top:1rem">Objectivos e notas</h3>
+          <div class="form-row">
+            <label for="cGoals">Objectivo de treino</label>
+            <textarea id="cGoals" rows="2" placeholder="Ex.: perder peso, ganhar massa, preparo físico…"></textarea>
+          </div>
+          <div class="form-row">
+            <label for="cMedical">Condições médicas</label>
+            <textarea id="cMedical" rows="2" placeholder="Ex.: nenhuma, hipertensão, lesão no joelho…"></textarea>
+          </div>
+          <div class="form-row">
+            <label for="cNotes">Notas internas</label>
+            <textarea id="cNotes" rows="2" placeholder="Observações da equipa…"></textarea>
+          </div>
+
+          <h3 class="client-subhead" style="margin-top:1rem">Documentos</h3>
+          <div id="cDocsSection">
+            <div id="cDocsHost"></div>
+          </div>
+        </div>
       </div>
 
       <div class="client-modal-footer">

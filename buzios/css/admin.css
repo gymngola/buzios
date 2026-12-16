@@ -756,6 +756,7 @@ a { color: var(--admin-accent); }
 }
 
 /* —— Client modal (edit panel) —— */
+
 .modal.client-modal {
   display: flex;
   flex-direction: column;
@@ -764,6 +765,147 @@ a { color: var(--admin-accent); }
   max-width: 560px;
   max-height: 94dvh;
 }
+
+/* Sticky client header */
+.client-modal-header {
+  flex-shrink: 0;
+  padding: 1rem 1.25rem 0.65rem;
+  padding-right: 2.75rem;
+  border-bottom: 1px solid #e8ecee;
+  background: #fff;
+}
+.cm-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.cm-avatar.client-photo-avatar {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+.cm-identity-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.cm-name {
+  width: 100%;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.25rem 0.4rem;
+  background: transparent;
+  color: #0f2a32;
+}
+.cm-name:hover, .cm-name:focus {
+  border-color: #d0d8dc;
+  background: #fafbfc;
+  outline: none;
+}
+.cm-meta-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.cm-phone {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.2rem 0.4rem;
+  background: transparent;
+}
+.cm-phone:hover, .cm-phone:focus {
+  border-color: #d0d8dc;
+  background: #fafbfc;
+  outline: none;
+}
+.cm-member-wrap { flex-shrink: 0; }
+.cm-member {
+  width: 4.2rem;
+  font-size: 0.82rem;
+  border: 1px solid #e4e9ec;
+  border-radius: 8px;
+  padding: 0.2rem 0.35rem;
+  background: #f7f9fa;
+  text-align: center;
+}
+.cm-plan-summary {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.78rem;
+  color: #4a5c64;
+  line-height: 1.35;
+}
+.cm-plan-summary:not([hidden]) { display: block; }
+.client-modal-header .client-status-chips {
+  margin-bottom: 0.35rem;
+}
+.client-modal-header .client-quick-actions {
+  margin-bottom: 0.35rem;
+}
+.client-modal-header .client-trash-banner,
+.client-modal-header .client-reenroll-banner {
+  margin-top: 0.35rem;
+}
+
+/* Tabs */
+.client-tabs {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid #e8ecee;
+  background: #f7f9fa;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.client-tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.7rem 0.5rem;
+  border: none;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #5a6a72;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.client-tab:hover {
+  color: #1a2a30;
+  background: #eef3f5;
+}
+.client-tab[aria-selected="true"] {
+  color: #c45c26;
+  border-bottom-color: #c45c26;
+  background: #fff;
+}
+.client-tab-panel {
+  padding-bottom: 0.5rem;
+}
+.client-tab-panel[hidden] {
+  display: none !important;
+}
+.cm-extras-block {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #e0e6e9;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.cm-pay-history-wrap {
+  margin-top: 1.15rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #eef1f3;
+}
+
 
 .client-modal .modal-close {
   position: absolute;

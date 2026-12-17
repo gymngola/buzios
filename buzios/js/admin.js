@@ -857,6 +857,7 @@
       summary.innerHTML =
         '<button type="button" class="stat ok" data-stat-filter="activo" disabled><strong>…</strong><span>Activos</span></button>' +
         '<button type="button" class="stat warn" data-stat-filter="a_expirar" disabled><strong>…</strong><span>A expirar (7d)</span></button>' +
+        '<button type="button" class="stat danger" data-stat-filter="recem_expirados" disabled><strong>…</strong><span>Recém expirados (7d)</span></button>' +
         '<button type="button" class="stat danger" data-stat-filter="expirado" disabled><strong>…</strong><span>Expirados</span></button>' +
         '<button type="button" class="stat danger" data-stat-filter="em_divida" disabled><strong>…</strong><span>Em dívida</span></button>' +
         '<button type="button" class="stat neutral" data-stat-filter="pendente" disabled><strong>…</strong><span>Pendentes</span></button>';
@@ -3215,6 +3216,7 @@
     out._daysLeft = days;
     out._expiringSoon = days !== null && days >= 0 && days <= 7;
     out._expired = days !== null && days < 0;
+    out._recentlyExpired = days !== null && days < 0 && days >= -7;
 
     // Manual overrides that must not be auto-flipped by planEnd
     if (
@@ -3240,6 +3242,7 @@
         out._daysLeft = -1;
         out._expiringSoon = false;
         out._expired = true;
+        out._recentlyExpired = true;
       }
       if (out.billingStatus !== 'isento' && out.billingStatus !== 'desistente') out.billingStatus = 'em_divida';
       return out;
@@ -3264,6 +3267,13 @@
     if (filter === 'all') return c.membershipStatus !== 'arquivado';
     if (filter === 'activo') return c.membershipStatus === 'activo' && !c._expired;
     if (filter === 'a_expirar') return c._expiringSoon && c.membershipStatus === 'activo';
+    if (filter === 'recem_expirados') {
+      return !!c._recentlyExpired
+        && c.membershipStatus !== 'arquivado'
+        && c.membershipStatus !== 'suspenso'
+        && c.membershipStatus !== 'cancelado'
+        && c.membershipStatus !== 'pendente';
+    }
     if (filter === 'expirado') return c.membershipStatus === 'expirado' || c._expired;
     if (filter === 'em_divida') return c.billingStatus === 'em_divida' || c.billingStatus === 'atrasado';
     if (filter === 'precisa_inscricao') return needsReenrollment(c) && c.membershipStatus !== 'arquivado';
@@ -3325,7 +3335,7 @@
   }
 
   function clientsStats(items) {
-    let activo = 0, aExpirar = 0, expirado = 0, divida = 0, pendente = 0, visible = 0;
+    let activo = 0, aExpirar = 0, recemExpirados = 0, expirado = 0, divida = 0, pendente = 0, visible = 0;
     items.forEach(c => {
       if (isInTrash(c)) return;
       if (c.membershipStatus === 'arquivado') return;
@@ -3333,10 +3343,18 @@
       if (c.membershipStatus === 'pendente') pendente++;
       if (c.membershipStatus === 'activo' && !c._expired) activo++;
       if (c._expiringSoon && c.membershipStatus === 'activo') aExpirar++;
+      if (
+        c._recentlyExpired
+        && c.membershipStatus !== 'suspenso'
+        && c.membershipStatus !== 'cancelado'
+        && c.membershipStatus !== 'pendente'
+      ) {
+        recemExpirados++;
+      }
       if (c.membershipStatus === 'expirado' || c._expired) expirado++;
       if (c.billingStatus === 'em_divida' || c.billingStatus === 'atrasado') divida++;
     });
-    return { activo, aExpirar, expirado, divida, pendente, total: visible };
+    return { activo, aExpirar, recemExpirados, expirado, divida, pendente, total: visible };
   }
 
   function updateClientsNavBadge(stats) {
@@ -3449,6 +3467,7 @@
       summary.innerHTML = `
         <button type="button" class="stat ok${f === 'activo' ? ' active' : ''}" data-stat-filter="activo" title="Filtrar activos"><strong>${stats.activo}</strong><span>Activos</span></button>
         <button type="button" class="stat warn${f === 'a_expirar' ? ' active' : ''}" data-stat-filter="a_expirar" title="Filtrar a expirar"><strong>${stats.aExpirar}</strong><span>A expirar (7d)</span></button>
+        <button type="button" class="stat danger${f === 'recem_expirados' ? ' active' : ''}" data-stat-filter="recem_expirados" title="Filtrar recém expirados"><strong>${stats.recemExpirados}</strong><span>Recém expirados (7d)</span></button>
         <button type="button" class="stat danger${f === 'expirado' ? ' active' : ''}" data-stat-filter="expirado" title="Filtrar expirados"><strong>${stats.expirado}</strong><span>Expirados</span></button>
         <button type="button" class="stat danger${f === 'em_divida' ? ' active' : ''}" data-stat-filter="em_divida" title="Filtrar em dívida"><strong>${stats.divida}</strong><span>Em dívida</span></button>
         <button type="button" class="stat neutral${f === 'pendente' ? ' active' : ''}" data-stat-filter="pendente" title="Filtrar pendentes"><strong>${stats.pendente}</strong><span>Pendentes</span></button>

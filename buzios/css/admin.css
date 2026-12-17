@@ -1520,12 +1520,12 @@ a { color: var(--admin-accent); }
 
 .clients-summary {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.45rem;
   margin-bottom: 0.65rem;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .clients-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

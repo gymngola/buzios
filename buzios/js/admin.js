@@ -2706,8 +2706,13 @@
     const selected = getSelectedIds(listName);
     const countEl = bar.querySelector('.bulk-count[data-list="' + listName + '"]');
     if (countEl) countEl.textContent = selected.length ? selected.length + ' seleccionado(s)' : '0';
-    // Top bar: show whenever there are list items (select-all always available)
-    bar.style.display = items.length ? '' : 'none';
+    // Clients: top bulk bar only while selecting (floating bar is primary).
+    // Other lists: show when the list has items so select-all stays available.
+    if (listName === 'clients') {
+      bar.style.display = selected.length > 0 ? '' : 'none';
+    } else {
+      bar.style.display = items.length ? '' : 'none';
+    }
     const all = bar.querySelector('.bulk-select-all[data-list="' + listName + '"]');
     if (all) {
       all.checked = items.length > 0 && selected.length === items.length && items.length > 0;
@@ -3648,11 +3653,22 @@
               </div>
             </details>
           </div>
-          ${c.notes ? '<div class="row-notes">' + escapeHtml(c.notes) + '</div>' : ''}
+          ${c.notes
+            ? '<div class="row-notes is-collapsed" data-note-toggle title="Clique para expandir / recolher">' +
+              '<span class="row-notes-text">' + escapeHtml(c.notes) + '</span>' +
+              '</div>'
+            : ''}
           ${renderDocChips(clientAttachments(c))}
         </div>`;
     }).join('');
 
+    list.querySelectorAll('[data-note-toggle]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.classList.toggle('is-collapsed');
+      });
+    });
     list.querySelectorAll('[data-edit-cli]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();

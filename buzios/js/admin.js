@@ -1529,7 +1529,8 @@
   }
 
   // —— Inbox (enrollments only) ——
-  let inboxFilter = 'all';
+  let inboxFilter = 'novo';
+  let inboxSearch = '';
   const SUB_STATUS_LABEL = {
     novo: 'novo',
     contactado: 'contactado',
@@ -1548,44 +1549,73 @@
   function enrollmentActionButtons(s) {
     const status = s.status || 'novo';
     const id = s.id;
-    const btns = [];
-    // Always allow moving to any operational status (reversible)
-    if (status !== 'novo') {
-      btns.push(`<button type="button" data-st="${id}" data-v="novo">Reabrir (novo)</button>`);
-    }
-    if (status !== 'contactado') {
-      btns.push(`<button type="button" data-st="${id}" data-v="contactado">Contactado</button>`);
-    }
-    if (status !== 'pendente_docs') {
-      btns.push(`<button type="button" data-st="${id}" data-v="pendente_docs">Aguarda docs</button>`);
-    }
-    if (status !== 'inscrito') {
-      btns.push(`<button type="button" data-st="${id}" data-v="inscrito">Inscrito</button>`);
-    }
-    // Create / open / restore client
-    // - Linked + in trash → Restaurar cliente + Ver cliente
-    // - Linked + active   → Ver cliente
-    // - No link or permanently purged → Criar cliente
+    const primary = [];
+    const more = [];
     const linked = linkedClientForSubmission(s);
-    if (linked && isInTrash(linked)) {
-      btns.push(`<button type="button" data-restore-cli-from-sub="${escapeHtml(linked.id)}">Restaurar cliente</button>`);
-      btns.push(`<button type="button" data-open-cli="${escapeHtml(linked.id)}">Ver cliente</button>`);
-    } else if (linked) {
-      btns.push(`<button type="button" data-open-cli="${escapeHtml(linked.id)}">Ver cliente</button>`);
-    } else {
-      btns.push(`<button type="button" data-promote-cli="${id}">Criar cliente</button>`);
-      btns.push(`<button type="button" data-promote-cli-pend="${id}">Criar pendente (docs)</button>`);
-    }
+
     if (isInTrash(s)) {
-      btns.push(`<button type="button" data-restore-sub="${id}">Restaurar</button>`);
-      btns.push(`<button type="button" class="danger" data-del-sub="${id}" data-purge="1">Apagar já</button>`);
-      return btns.join('');
+      primary.push(`<button type="button" data-restore-sub="${id}">Restaurar</button>`);
+      primary.push(`<button type="button" class="danger" data-del-sub="${id}" data-purge="1">Apagar já</button>`);
+      return primary.join('');
     }
+
+    // WhatsApp when phone exists
+    if (s.phone) {
+      primary.push(
+        `<button type="button" class="btn-wa" data-wa-phone="${escapeHtml(s.phone)}" title="Abrir WhatsApp">WhatsApp</button>`
+      );
+    }
+
+    // Client create / open (primary for most states)
+    if (linked && isInTrash(linked)) {
+      primary.push(`<button type="button" data-restore-cli-from-sub="${escapeHtml(linked.id)}">Restaurar cliente</button>`);
+      primary.push(`<button type="button" data-open-cli="${escapeHtml(linked.id)}">Ver cliente</button>`);
+    } else if (linked) {
+      primary.push(`<button type="button" data-open-cli="${escapeHtml(linked.id)}">Ver cliente</button>`);
+    } else if (status === 'pendente_docs') {
+      primary.push(`<button type="button" data-promote-cli-pend="${id}">Criar pendente (docs)</button>`);
+      primary.push(`<button type="button" data-promote-cli="${id}">Criar cliente</button>`);
+    } else if (status !== 'inscrito' && status !== 'arquivado') {
+      primary.push(`<button type="button" data-promote-cli="${id}">Criar cliente</button>`);
+      more.push(`<button type="button" data-promote-cli-pend="${id}">Criar pendente (docs)</button>`);
+    } else if (!linked) {
+      primary.push(`<button type="button" data-promote-cli="${id}">Criar cliente</button>`);
+    }
+
+    // Status pipeline — primary next step only
+    if (status === 'novo') {
+      primary.push(`<button type="button" data-st="${id}" data-v="contactado">Contactado</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="pendente_docs">Aguarda docs</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="inscrito">Inscrito</button>`);
+    } else if (status === 'contactado') {
+      primary.push(`<button type="button" data-st="${id}" data-v="pendente_docs">Aguarda docs</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="inscrito">Inscrito</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="novo">Reabrir (novo)</button>`);
+    } else if (status === 'pendente_docs') {
+      primary.push(`<button type="button" data-st="${id}" data-v="inscrito">Inscrito</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="contactado">Contactado</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="novo">Reabrir (novo)</button>`);
+    } else if (status === 'inscrito') {
+      more.push(`<button type="button" data-st="${id}" data-v="pendente_docs">Aguarda docs</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="novo">Reabrir (novo)</button>`);
+    } else if (status === 'arquivado') {
+      primary.push(`<button type="button" data-st="${id}" data-v="novo">Reabrir (novo)</button>`);
+    }
+
     if (status !== 'arquivado') {
-      btns.push(`<button type="button" data-st="${id}" data-v="arquivado">Arquivar</button>`);
+      more.push(`<button type="button" data-st="${id}" data-v="arquivado">Arquivar</button>`);
     }
-    btns.push(`<button type="button" class="danger" data-del-sub="${id}">Lixeira</button>`);
-    return btns.join('');
+    more.push(`<button type="button" class="danger" data-del-sub="${id}">Lixeira</button>`);
+
+    let html = primary.join('');
+    if (more.length) {
+      html +=
+        '<details class="enroll-more-actions">' +
+        '<summary>Mais</summary>' +
+        '<div class="enroll-more-actions-body">' + more.join('') + '</div>' +
+        '</details>';
+    }
+    return html;
   }
 
   function countNewEnrollments() {
@@ -1632,6 +1662,16 @@
         items = items.filter(s => (s.status || 'novo') === inboxFilter);
       }
     }
+    if (inboxSearch) {
+      const q = normalizeForSearch(inboxSearch);
+      const digits = String(inboxSearch).replace(/\D/g, '');
+      items = items.filter(s => {
+        const hay = normalizeForSearch([s.name, s.phone, s.email, s.planName, s.notes].filter(Boolean).join(' '));
+        if (hay.includes(q)) return true;
+        if (digits && String(s.phone || '').replace(/\D/g, '').includes(digits)) return true;
+        return false;
+      });
+    }
     items = items.slice().sort((a, b) => {
       const sa = SUB_STATUS_ORDER[a.status || 'novo'] ?? 9;
       const sb = SUB_STATUS_ORDER[b.status || 'novo'] ?? 9;
@@ -1652,62 +1692,107 @@
       const status = s.status || 'novo';
       const statusLabel = SUB_STATUS_LABEL[status] || status;
       const when = s.createdAt ? formatDateTimeAO(s.createdAt) : '';
-      const schedule = Array.isArray(s.schedule) && s.schedule.length
-        ? '<div class="meta">Horário: ' + s.schedule.join(', ') + '</div>'
+      const planBit = escapeHtml(s.planName || friendlyPlanName(s.planId) || s.planId || '');
+      const areaBit = s.area ? escapeHtml(formatAreaLabel(s.area)) : '';
+      const summaryLine = [areaBit, planBit].filter(Boolean).join(' · ');
+      const totalBit = s.estimatedTotal != null
+        ? '<span class="enroll-total">' + Number(s.estimatedTotal).toLocaleString('pt') + ' Kz</span>'
         : '';
+      const detailParts = [];
+      if (s.planIdGym || s.planIdSwim) {
+        detailParts.push(
+          '<div class="meta">' +
+          (s.planIdGym ? 'Ginásio: ' + escapeHtml(friendlyPlanName(s.planIdGym) || s.planIdGym) : '') +
+          (s.planIdGym && s.planIdSwim ? ' · ' : '') +
+          (s.planIdSwim ? 'Natação: ' + escapeHtml(friendlyPlanName(s.planIdSwim) || s.planIdSwim) : '') +
+          '</div>'
+        );
+      }
+      const lines = typeof renderEnrollmentLines === 'function' ? renderEnrollmentLines(s) : '';
+      if (lines) detailParts.push(lines);
+      if (s.annualFee) detailParts.push('<div class="meta">Inscrição anual ginásio: sim</div>');
+      if (s.extras && s.extras.length) {
+        detailParts.push('<div class="meta">Extras: ' + escapeHtml(s.extras.map(id => friendlyPlanName(id) || id).join(', ')) + '</div>');
+      }
+      if (s.birthDate) {
+        detailParts.push(
+          '<div class="meta">Nascimento: ' + escapeHtml(formatDatePT(s.birthDate)) +
+          (s.age != null ? ' · Idade ' + escapeHtml(String(s.age)) : '') + '</div>'
+        );
+      } else if (s.age) {
+        detailParts.push('<div class="meta">Idade: ' + escapeHtml(String(s.age)) + '</div>');
+      }
+      if (s.email) detailParts.push('<div class="meta">Email: ' + escapeHtml(s.email) + '</div>');
+      if (s.emergencyName || s.emergencyPhone) {
+        detailParts.push(
+          '<div class="meta">Emergência: ' +
+          escapeHtml([s.emergencyName, s.emergencyPhone].filter(Boolean).join(' — ')) +
+          '</div>'
+        );
+      } else if (s.emergency) {
+        detailParts.push('<div class="meta">Emergência: ' + escapeHtml(s.emergency) + '</div>');
+      }
+      if (s.goals) detailParts.push('<div class="meta"><strong>Objectivos:</strong> ' + escapeHtml(s.goals) + '</div>');
+      if (s.medicalConditions) {
+        detailParts.push('<div class="meta"><strong>Condições médicas:</strong> ' + escapeHtml(s.medicalConditions) + '</div>');
+      }
+      if (Array.isArray(s.schedule) && s.schedule.length) {
+        detailParts.push('<div class="meta">Horário: ' + escapeHtml(s.schedule.join(', ')) + '</div>');
+      }
+      if (s.notes) detailParts.push('<div class="meta"><strong>Notas:</strong> ' + escapeHtml(s.notes) + '</div>');
+      if (s.docsLater) detailParts.push('<div class="meta">Documentos: a entregar no local</div>');
+      const gallery = typeof renderAttachmentGallery === 'function' ? renderAttachmentGallery(s) : '';
+      if (gallery) detailParts.push(gallery);
+      if (s.fromClientId) {
+        const linked = linkedClientForSubmission(s);
+        if (linked && isInTrash(linked)) {
+          detailParts.push(
+            '<div class="meta" style="color:#b45309">Cliente ligado (na lixeira): <code>' +
+            escapeHtml(s.fromClientId) + '</code></div>'
+          );
+        } else if (linked) {
+          detailParts.push('<div class="meta">Cliente ligado: <code>' + escapeHtml(s.fromClientId) + '</code></div>');
+        } else {
+          detailParts.push(
+            '<div class="meta" style="color:#888">Cliente ligado foi apagado em definitivo — pode criar um novo</div>'
+          );
+        }
+      }
+      const hasDetails = detailParts.length > 0;
+      // Auto-expand notes that look operationally important, or non-terminal statuses stay compact
+      const openDetails = !!(s.notes && String(s.notes).trim());
       return `
-        <div class="prod-card">
+        <div class="prod-card enroll-card" data-enroll-id="${escapeHtml(s.id)}">
           <label class="card-check"><input type="checkbox" class="bulk-item" data-list="inbox" data-id="${escapeHtml(s.id)}"></label>
           <h3>${escapeHtml(s.name || '—')} <span class="status-badge status-${status}">${escapeHtml(statusLabel)}</span></h3>
-          <div class="meta">Inscrição · ${escapeHtml(s.phone || '')} · ${when}</div>
-          <div class="meta" style="margin-top:0.35rem">
-            ${s.area ? 'Área: ' + escapeHtml(formatAreaLabel(s.area)) + (s.planName || s.planId ? ' · ' : '') : ''}
-            ${escapeHtml(s.planName || friendlyPlanName(s.planId) || s.planId || '')}
+          <div class="meta enroll-headline">
+            ${s.phone ? '<a class="enroll-phone" href="tel:' + escapeHtml(String(s.phone).replace(/\s+/g, '')) + '">' + escapeHtml(s.phone) + '</a>' : '—'}
+            ${when ? ' · ' + when : ''}
+            ${totalBit ? ' · ' + totalBit : ''}
           </div>
-          ${s.planIdGym || s.planIdSwim
-            ? '<div class="meta">' +
-              (s.planIdGym ? 'Ginásio: ' + escapeHtml(friendlyPlanName(s.planIdGym) || s.planIdGym) : '') +
-              (s.planIdGym && s.planIdSwim ? ' · ' : '') +
-              (s.planIdSwim ? 'Natação: ' + escapeHtml(friendlyPlanName(s.planIdSwim) || s.planIdSwim) : '') +
-              '</div>'
+          ${summaryLine ? '<div class="meta">' + summaryLine + '</div>' : ''}
+          ${hasDetails
+            ? '<details class="enroll-details"' + (openDetails ? ' open' : '') + '>' +
+              '<summary>Ver detalhes</summary>' +
+              '<div class="enroll-details-body">' + detailParts.join('') + '</div>' +
+              '</details>'
             : ''}
-          ${renderEnrollmentLines(s)}
-          ${s.annualFee ? '<div class="meta">Inscrição anual ginásio: sim</div>' : ''}
-          ${s.extras && s.extras.length ? '<div class="meta">Extras: ' + escapeHtml(s.extras.map(id => friendlyPlanName(id) || id).join(', ')) + '</div>' : ''}
-          ${s.estimatedTotal != null ? '<div class="meta"><strong>Total estimado:</strong> ' + Number(s.estimatedTotal).toLocaleString('pt') + ' Kz</div>' : ''}
-          ${s.birthDate
-            ? '<div class="meta">Nascimento: ' + escapeHtml(formatDatePT(s.birthDate)) + (s.age != null ? ' · Idade ' + escapeHtml(String(s.age)) : '') + '</div>'
-            : (s.age ? '<div class="meta">Idade: ' + escapeHtml(String(s.age)) + '</div>' : '')}
-          ${s.email ? '<div class="meta">Email: ' + escapeHtml(s.email) + '</div>' : ''}
-          ${s.emergencyName || s.emergencyPhone
-            ? '<div class="meta">Emergência: ' + escapeHtml([s.emergencyName, s.emergencyPhone].filter(Boolean).join(' — ')) + '</div>'
-            : (s.emergency ? '<div class="meta">Emergência: ' + escapeHtml(s.emergency) + '</div>' : '')}
-          ${s.goals ? '<div class="meta"><strong>Objectivos de treino:</strong> ' + escapeHtml(s.goals) + '</div>' : ''}
-          ${s.medicalConditions ? '<div class="meta"><strong>Condições médicas:</strong> ' + escapeHtml(s.medicalConditions) + '</div>' : ''}
-          ${schedule}
-          ${s.notes ? '<div class="meta"><strong>Notas ou questões:</strong> ' + escapeHtml(s.notes) + '</div>' : ''}
-          ${s.docsLater ? '<div class="meta">Documentos: a entregar no local</div>' : ''}
-          ${renderAttachmentGallery(s)}
-          ${(() => {
-            if (!s.fromClientId) return '';
-            const linked = linkedClientForSubmission(s);
-            if (linked && isInTrash(linked)) {
-              return '<div class="meta" style="color:#b45309">Cliente ligado (na lixeira): <code>' +
-                escapeHtml(s.fromClientId) + '</code> — use <strong>Restaurar cliente</strong></div>';
-            }
-            if (linked) {
-              return '<div class="meta">Cliente ligado: <code>' + escapeHtml(s.fromClientId) + '</code></div>';
-            }
-            // Link points at a permanently purged client
-            return '<div class="meta" style="color:#888">Cliente ligado foi apagado em definitivo — pode criar um novo</div>';
-          })()}
-          <div class="actions" style="margin-top:0.65rem">
+          <div class="actions enroll-actions" style="margin-top:0.65rem">
             ${enrollmentActionButtons(s)}
           </div>
         </div>`;
     }).join('');
 
     bindSubmissionActions(list);
+    list.querySelectorAll('[data-wa-phone]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const phone = btn.getAttribute('data-wa-phone') || '';
+        const wa = whatsappUrl(phone);
+        if (!wa) return toast('Telefone em falta');
+        window.open(wa, '_blank', 'noopener');
+      });
+    });
     list.querySelectorAll('[data-promote-cli]').forEach(btn => {
       btn.addEventListener('click', () => promoteSubmissionToClient(btn.dataset.promoteCli, { asPending: false }));
     });
@@ -2707,13 +2792,9 @@
     const selected = getSelectedIds(listName);
     const countEl = bar.querySelector('.bulk-count[data-list="' + listName + '"]');
     if (countEl) countEl.textContent = selected.length ? selected.length + ' seleccionado(s)' : '0';
-    // Clients: top bulk bar only while selecting (floating bar is primary).
-    // Other lists: show when the list has items so select-all stays available.
-    if (listName === 'clients') {
-      bar.style.display = selected.length > 0 ? '' : 'none';
-    } else {
-      bar.style.display = items.length ? '' : 'none';
-    }
+    // Show bulk bar only while something is selected (all lists).
+    // Avoids a permanent "Seleccionar todos 0" strip on Inscrições/Contactos.
+    bar.style.display = selected.length > 0 ? '' : 'none';
     const all = bar.querySelector('.bulk-select-all[data-list="' + listName + '"]');
     if (all) {
       all.checked = items.length > 0 && selected.length === items.length && items.length > 0;
@@ -5446,6 +5527,10 @@
     renderClients();
   });
 
+  $('#inboxSearch')?.addEventListener('input', (e) => {
+    inboxSearch = (e.target.value || '').trim();
+    renderInbox();
+  });
   $('#inboxFilters')?.querySelectorAll('[data-inbox-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
       inboxFilter = btn.dataset.inboxFilter;

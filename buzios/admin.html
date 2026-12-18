@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261218a">
+  <link rel="stylesheet" href="css/admin.css?v=20261218c">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -112,9 +112,12 @@
       <!-- Inbox / Enrollments -->
       <div id="panel-inbox" class="panel active">
         <p style="font-size:0.85rem;color:#666;margin-bottom:0.65rem">Pedidos de inscrição. Fluxo: <strong>Novo → Contactado → Aguarda docs → Inscrito</strong>. Os estados podem ser alterados em qualquer sentido.</p>
+        <div class="client-toolbar" style="margin-bottom:0.55rem">
+          <input type="search" id="inboxSearch" placeholder="Pesquisar nome ou telefone…" autocomplete="off" aria-label="Pesquisar inscrições">
+        </div>
         <div class="client-filters" id="inboxFilters" style="margin-bottom:0.85rem">
-          <button type="button" data-inbox-filter="all" class="active">Todos</button>
-          <button type="button" data-inbox-filter="novo">Novos</button>
+          <button type="button" data-inbox-filter="all">Todos</button>
+          <button type="button" data-inbox-filter="novo" class="active">Novos</button>
           <button type="button" data-inbox-filter="contactado">Contactados</button>
           <button type="button" data-inbox-filter="pendente_docs">Aguarda docs</button>
           <button type="button" data-inbox-filter="inscrito">Inscritos</button>
@@ -909,7 +912,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261218a"></script>
+  <script src="js/admin.js?v=20261218c"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

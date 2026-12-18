@@ -3160,3 +3160,80 @@ button.client-doc-thumb {
 .clients-result-count[hidden] {
   display: none !important;
 }
+
+
+/* Inscrições — compact cards */
+.enroll-card .enroll-headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.35rem;
+  align-items: baseline;
+}
+.enroll-card .enroll-phone {
+  color: #1a2a30;
+  font-weight: 600;
+  text-decoration: none;
+}
+.enroll-card .enroll-phone:hover {
+  color: #c45c26;
+  text-decoration: underline;
+}
+.enroll-card .enroll-total {
+  font-weight: 600;
+  color: #1a6b3a;
+}
+.enroll-details {
+  margin: 0.45rem 0 0;
+  border: 1px solid #eef1f3;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+.enroll-details > summary {
+  cursor: pointer;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #5a6a72;
+  list-style: none;
+}
+.enroll-details > summary::-webkit-details-marker { display: none; }
+.enroll-details[open] > summary {
+  border-bottom: 1px solid #eef1f3;
+  color: #1a2a30;
+}
+.enroll-details-body {
+  padding: 0.55rem 0.65rem 0.65rem;
+}
+.enroll-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.enroll-actions .btn-wa {
+  background: #e8f8ef;
+  border: 1px solid #b7e0c4;
+  color: #1a6b3a;
+}
+.enroll-more-actions {
+  display: inline-block;
+  position: relative;
+}
+.enroll-more-actions > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #d5dde2;
+  background: #f7f9fa;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #1a2a30;
+}
+.enroll-more-actions > summary::-webkit-details-marker { display: none; }
+.enroll-more-actions-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}

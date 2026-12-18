@@ -4609,10 +4609,18 @@
         panel.style.display = 'none';
       }
     });
-    if (key === 'historico' && typeof editingClientId !== 'undefined' && editingClientId) {
-      const host = $('#cHistoryHost');
-      if (host && (!host.innerHTML || host.innerHTML.indexOf('A carregar') >= 0)) {
-        if (typeof loadClientHistory === 'function') loadClientHistory(editingClientId);
+    if (typeof editingClientId !== 'undefined' && editingClientId) {
+      if (key === 'historico') {
+        const host = $('#cHistoryHost');
+        if (host && (!host.innerHTML || host.innerHTML.indexOf('A carregar') >= 0)) {
+          if (typeof loadClientHistory === 'function') loadClientHistory(editingClientId);
+        }
+      }
+      if (key === 'treinos') {
+        const tHost = $('#cTrainingsHost');
+        if (tHost && (!tHost.innerHTML || tHost.innerHTML.indexOf('A carregar') >= 0 || !tHost.innerHTML.trim())) {
+          if (typeof loadClientTrainings === 'function') loadClientTrainings(editingClientId);
+        }
       }
     }
   }

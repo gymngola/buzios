@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261218c">
+  <link rel="stylesheet" href="css/admin.css?v=20261218e">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -515,10 +515,26 @@
 
       <!-- Tabs -->
       <div class="client-tabs" role="tablist" aria-label="Secções do cliente">
-        <button type="button" class="client-tab" role="tab" data-tab="resumo" aria-selected="true" id="tabResumo">Resumo</button>
-        <button type="button" class="client-tab" role="tab" data-tab="pagamento" aria-selected="false" id="tabPagamento">Pagamento</button>
-        <button type="button" class="client-tab" role="tab" data-tab="historico" aria-selected="false" id="tabHistorico">Histórico</button>
-        <button type="button" class="client-tab" role="tab" data-tab="dados" aria-selected="false" id="tabDados">Dados</button>
+        <button type="button" class="client-tab" role="tab" data-tab="resumo" aria-selected="true" id="tabResumo" title="Resumo">
+          <svg class="client-tab-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 17V9"/><path d="M12 17V7"/><path d="M16 17v-5"/></svg>
+          <span class="client-tab-label">Resumo</span>
+        </button>
+        <button type="button" class="client-tab" role="tab" data-tab="pagamento" aria-selected="false" id="tabPagamento" title="Pagamento">
+          <svg class="client-tab-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h2"/></svg>
+          <span class="client-tab-label">Pagamento</span>
+        </button>
+        <button type="button" class="client-tab" role="tab" data-tab="historico" aria-selected="false" id="tabHistorico" title="Histórico">
+          <svg class="client-tab-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="client-tab-label">Histórico</span>
+        </button>
+        <button type="button" class="client-tab" role="tab" data-tab="treinos" aria-selected="false" id="tabTreinos" title="Treinos">
+          <svg class="client-tab-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 9.5v5"/><path d="M20 9.5v5"/><path d="M8 6.5v11"/><path d="M16 6.5v11"/></svg>
+          <span class="client-tab-label">Treinos</span>
+        </button>
+        <button type="button" class="client-tab" role="tab" data-tab="dados" aria-selected="false" id="tabDados" title="Perfil">
+          <svg class="client-tab-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
+          <span class="client-tab-label">Perfil</span>
+        </button>
       </div>
 
       <div class="client-modal-scroll">
@@ -667,8 +683,11 @@
           <div id="cHistorySection">
             <div id="cHistoryHost" class="client-history-block"></div>
           </div>
-          <div id="cTrainingsSection" style="margin-top:1rem">
-            <h3 class="client-subhead">Treinos</h3>
+        </div>
+
+        <!-- TAB: Treinos -->
+        <div class="client-tab-panel" data-tab-panel="treinos" role="tabpanel" id="panelTreinos" hidden>
+          <div id="cTrainingsSection">
             <div id="cTrainingsHost" class="client-trainings-block"></div>
           </div>
         </div>
@@ -912,7 +931,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261218c"></script>
+  <script src="js/admin.js?v=20261218e"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

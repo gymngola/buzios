@@ -5182,10 +5182,10 @@
       emergencyPhone: s.emergencyPhone || base.emergencyPhone || '',
       goals: String(s.goals || base.goals || '').trim(),
       medicalConditions: String(s.medicalConditions || base.medicalConditions || '').trim(),
-      // Keep free-text notes only — goals / medical live in their own fields
+      // Keep free-text notes only — goals / medical live in their own fields.
+      // Member enrollment notes (s.notes) stay on the inscrição; do not copy into staff Notas internas.
       notes: [
         stripEnrollmentNoteLines(base.notes),
-        String(s.notes || '').trim(),
         pendingNote
       ].filter(Boolean).join('\n').trim(),
       payments: base.payments || [],

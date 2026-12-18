@@ -3316,18 +3316,31 @@
     } else if (mode === 'recent') {
       list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     } else {
-      // priority: debt → expiring → pending → rest
+      // priority: dívida → recém expirado → a expirar → pendente → resto (then planEnd)
       list.sort((a, b) => {
         const score = (c) => {
           if (c.membershipStatus === 'arquivado') return 9;
-          if (c.billingStatus === 'em_divida' || c._expired) return 0;
-          if (c._expiringSoon) return 1;
-          if (c.membershipStatus === 'pendente') return 2;
-          if (c.membershipStatus === 'suspenso') return 3;
-          return 4;
+          const debt = c.billingStatus === 'em_divida' || c.billingStatus === 'atrasado';
+          // Dívida first (includes most expirados — enrich sets em_divida on expiry)
+          if (debt) return 0;
+          if (c._recentlyExpired) return 1;
+          if (c._expired || c.membershipStatus === 'expirado') return 2;
+          if (c._expiringSoon && c.membershipStatus === 'activo') return 3;
+          if (c.membershipStatus === 'pendente') return 4;
+          if (c.membershipStatus === 'suspenso' || c.membershipStatus === 'cancelado') return 5;
+          return 6;
         };
         const d = score(a) - score(b);
         if (d !== 0) return d;
+        // Within band: nearest plan end first (recently expired before long-expired)
+        const da = a._daysLeft;
+        const db = b._daysLeft;
+        if (da != null && db != null && da !== db) {
+          // Ascending daysLeft: -1 before -30; 3 before 20
+          // For expired (negative), prefer less negative (more recent) first
+          if (da < 0 && db < 0) return db - da;
+          return da - db;
+        }
         return String(a.planEnd || '9999').localeCompare(String(b.planEnd || '9999'));
       });
     }
@@ -3508,6 +3521,36 @@
     }
 
     const filtered = getVisibleClients();
+
+    // Search / filter result count (helps staff trust the list)
+    let countHost = $('#clientsResultCount');
+    if (!countHost) {
+      const toolbar = document.querySelector('#panel-clients .client-toolbar');
+      if (toolbar) {
+        countHost = document.createElement('p');
+        countHost.id = 'clientsResultCount';
+        countHost.className = 'clients-result-count';
+        countHost.setAttribute('aria-live', 'polite');
+        toolbar.insertAdjacentElement('afterend', countHost);
+      }
+    }
+    if (countHost) {
+      if (clientsSearch) {
+        countHost.hidden = false;
+        countHost.textContent = filtered.length === 1
+          ? '1 resultado para «' + clientsSearch + '»'
+          : filtered.length + ' resultados para «' + clientsSearch + '»';
+      } else if (clientsFilter && clientsFilter !== 'all' && clientsFilter !== 'activo') {
+        countHost.hidden = false;
+        countHost.textContent = filtered.length === 1
+          ? '1 cliente neste filtro'
+          : filtered.length + ' clientes neste filtro';
+      } else {
+        countHost.hidden = true;
+        countHost.textContent = '';
+      }
+    }
+
     if (!raw.length) {
       if (lastOpsLoadError) {
         const detail =

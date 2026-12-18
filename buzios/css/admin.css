@@ -3147,3 +3147,16 @@ button.client-doc-thumb {
   min-height: 2.4rem;
   resize: vertical;
 }
+
+
+/* Clients list: search / filter result count */
+.clients-result-count {
+  margin: 0.35rem 0 0.15rem;
+  padding: 0 0.15rem;
+  font-size: 0.78rem;
+  color: #5a6a72;
+  font-weight: 500;
+}
+.clients-result-count[hidden] {
+  display: none !important;
+}

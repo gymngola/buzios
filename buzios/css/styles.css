@@ -1472,12 +1472,20 @@ body.drawer-open .drawer {
 }
 .home-cta-track {
   position: relative;
+  /* Stable height so slide changes do not shift page content below */
+  min-height: 480px;
+}
+@media (min-width: 860px) {
+  .home-cta-track {
+    min-height: 440px;
+  }
 }
 .home-cta-slide {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   color: #fff;
   display: none;
-  min-height: 280px;
 }
 .home-cta-slide.is-active {
   display: block;
@@ -1534,6 +1542,7 @@ body.drawer-open .drawer {
   display: grid;
   gap: 1.5rem;
   align-items: center;
+  align-content: center;
 }
 .home-cta-copy {
   display: flex;
@@ -1567,6 +1576,45 @@ body.drawer-open .drawer {
     order: -1;
     max-width: 420px;
   }
+}
+
+/* Install CTA: CSS/SVG phone mockup (Achados-style) */
+.phone-mockup-install {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 200px;
+  margin-inline: auto;
+}
+.phone-mockup-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.4));
+}
+.home-cta-slide--install .home-cta-mockup {
+  max-width: 200px;
+  justify-self: center;
+}
+@media (min-width: 860px) {
+  .home-cta-slide--install .home-cta-mockup {
+    justify-self: end;
+    max-width: 230px;
+  }
+  .phone-mockup-install {
+    max-width: 230px;
+  }
+}
+
+/* Fill absolute slide height so content is vertically centered */
+.home-cta-slide > .container {
+  height: 100%;
+  box-sizing: border-box;
+  justify-content: center;
+}
+.home-cta-slide:not(.home-cta-slide--member):not(.home-cta-slide--install) > .container {
+  display: flex;
+  flex-direction: column;
 }
 
 .home-cta-slide-bg {

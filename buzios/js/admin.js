@@ -6667,6 +6667,88 @@
     await persistNewTraining(clientId, trainedAt, note);
   }
 
+  /** Patch clientHistoryCache after add/delete/edit so the Treinos tab updates without a full reload. */
+  function bumpMonthCount(monthCounts, monthKey, delta) {
+    if (!monthKey || !delta) return monthCounts || [];
+    const list = Array.isArray(monthCounts) ? monthCounts.slice() : [];
+    const idx = list.findIndex(r => r && r.month === monthKey);
+    if (idx >= 0) {
+      const next = (Number(list[idx].n) || 0) + delta;
+      if (next <= 0) list.splice(idx, 1);
+      else list[idx] = Object.assign({}, list[idx], { n: next });
+    } else if (delta > 0) {
+      list.push({ month: monthKey, n: delta });
+      list.sort((a, b) => String(b.month || '').localeCompare(String(a.month || '')));
+    }
+    return list;
+  }
+
+  function applyTrainingCacheAdd(row) {
+    if (!row || !row.id) return;
+    const clientId = row.clientId || editingClientId;
+    if (!clientId) return;
+    if (clientHistoryCache.clientId && clientHistoryCache.clientId !== clientId) return;
+    if (!clientHistoryCache.clientId) clientHistoryCache.clientId = clientId;
+    const list = Array.isArray(clientHistoryCache.trainings) ? clientHistoryCache.trainings.slice() : [];
+    if (list.some(t => t && t.id === row.id)) return;
+    list.unshift(row);
+    clientHistoryCache.trainings = list;
+    const monthKey = (row.trainedDate || (row.trainedAt || '').slice(0, 10) || '').slice(0, 7);
+    clientHistoryCache.monthCounts = bumpMonthCount(clientHistoryCache.monthCounts, monthKey, 1);
+  }
+
+  function applyTrainingCacheDelete(id) {
+    if (!id) return;
+    const list = Array.isArray(clientHistoryCache.trainings) ? clientHistoryCache.trainings : [];
+    const existing = list.find(t => t && t.id === id);
+    if (!existing) {
+      clientHistoryCache.trainings = list.filter(t => t && t.id !== id);
+      return;
+    }
+    const monthKey = (existing.trainedDate || (existing.trainedAt || '').slice(0, 10) || '').slice(0, 7);
+    clientHistoryCache.trainings = list.filter(t => t && t.id !== id);
+    clientHistoryCache.monthCounts = bumpMonthCount(clientHistoryCache.monthCounts, monthKey, -1);
+  }
+
+  function applyTrainingCacheUpdate(row) {
+    if (!row || !row.id) return;
+    const list = Array.isArray(clientHistoryCache.trainings) ? clientHistoryCache.trainings.slice() : [];
+    const idx = list.findIndex(t => t && t.id === row.id);
+    if (idx < 0) {
+      list.unshift(row);
+      clientHistoryCache.trainings = list;
+      const monthKey = (row.trainedDate || (row.trainedAt || '').slice(0, 10) || '').slice(0, 7);
+      clientHistoryCache.monthCounts = bumpMonthCount(clientHistoryCache.monthCounts, monthKey, 1);
+      return;
+    }
+    const prev = list[idx];
+    const prevMonth = (prev.trainedDate || (prev.trainedAt || '').slice(0, 10) || '').slice(0, 7);
+    const nextMonth = (row.trainedDate || (row.trainedAt || '').slice(0, 10) || '').slice(0, 7);
+    list[idx] = Object.assign({}, prev, row);
+    clientHistoryCache.trainings = list;
+    if (prevMonth && nextMonth && prevMonth !== nextMonth) {
+      let counts = bumpMonthCount(clientHistoryCache.monthCounts, prevMonth, -1);
+      counts = bumpMonthCount(counts, nextMonth, 1);
+      clientHistoryCache.monthCounts = counts;
+    }
+  }
+
+  function refreshClientTrainingsUi(clientId) {
+    const host = $('#cTrainingsHost');
+    if (!host || !clientId) return;
+    if (clientHistoryCache.clientId === clientId) {
+      renderClientTrainingsOnly(host, clientId);
+    }
+  }
+
+  /** Background refresh of global Treinos panel + client list badges (does not touch modal tab). */
+  function refreshTrainingsSideEffects() {
+    refreshTrainingsSummary({ silent: true }).then(() => {
+      if (isPanelActive('trainings')) renderTrainingsPanel();
+      if (isPanelActive('clients')) renderClients();
+    }).catch(() => {});
+  }
+
   async function persistNewTraining(clientId, trainedAt, note) {
     try {
       const res = await fetchWithTimeout(ADMIN_DATA_URL, {
@@ -6687,10 +6769,24 @@
       toast(day && day !== todayISO()
         ? 'Treino registado em ' + formatDatePT(day)
         : 'Treino registado');
-      await refreshTrainingsSummary();
-      renderTrainingsPanel();
-      if (isPanelActive('clients')) renderClients();
-      if (editingClientId) await loadClientTrainings(editingClientId);
+      // Local cache update → instant UI, no full tab reload
+      if (data.training) {
+        applyTrainingCacheAdd(data.training);
+      } else {
+        // Fallback shape if worker returns ok without row
+        applyTrainingCacheAdd({
+          id: 'local-' + Date.now(),
+          clientId: clientId,
+          trainedAt: trainedAt,
+          trainedDate: day,
+          recordedBy: getAdminName() || '',
+          note: String(note || '').trim()
+        });
+      }
+      if (editingClientId === clientId || editingClientId) {
+        refreshClientTrainingsUi(editingClientId || clientId);
+      }
+      refreshTrainingsSideEffects();
     } catch (e) {
       console.warn('add_training failed', e);
       toast(isTimeoutError(e) ? 'Servidor não respondeu' : 'Erro ao registar treino');
@@ -6732,10 +6828,10 @@
       }, WORKER_FETCH_MS);
       if (!res.ok) throw new Error('status ' + res.status);
       toast('Sessão apagada');
-      await refreshTrainingsSummary();
-      renderTrainingsPanel();
-      if (isPanelActive('clients')) renderClients();
-      if (editingClientId) await loadClientTrainings(editingClientId);
+      // Local cache update → instant UI, no full tab reload
+      applyTrainingCacheDelete(id);
+      if (editingClientId) refreshClientTrainingsUi(editingClientId);
+      refreshTrainingsSideEffects();
     } catch (e) {
       console.warn('delete_training failed', e);
       toast('Erro ao apagar sessão');
@@ -6834,10 +6930,19 @@
       const data = await res.json();
       if (!data || !data.ok) throw new Error((data && data.error) || 'fail');
       toast('Treino actualizado');
-      await refreshTrainingsSummary();
-      renderTrainingsPanel();
-      if (isPanelActive('clients')) renderClients();
-      if (editingClientId) await loadClientTrainings(editingClientId);
+      // Local cache update → instant UI, no full tab reload
+      if (data.training) {
+        applyTrainingCacheUpdate(data.training);
+      } else {
+        applyTrainingCacheUpdate({
+          id: id,
+          trainedAt: trainedAt,
+          trainedDate: (trainedAt || '').slice(0, 10),
+          note: note
+        });
+      }
+      if (editingClientId) refreshClientTrainingsUi(editingClientId);
+      refreshTrainingsSideEffects();
     } catch (e) {
       console.warn('update_training failed', e);
       toast(isTimeoutError(e) ? 'Servidor não respondeu' : 'Erro ao actualizar treino');
@@ -6851,8 +6956,14 @@
   async function loadClientTrainings(clientId) {
     const host = $('#cTrainingsHost');
     if (!host || !clientId) return;
-    host.innerHTML = '<p class="muted" style="font-size:0.8rem">A carregar treinos…</p>';
-    clientTrainingsVisible = 80;
+    const hasCache = clientHistoryCache.clientId === clientId && Array.isArray(clientHistoryCache.trainings);
+    // Instant paint from cache; only show loading on first open for this client
+    if (hasCache) {
+      renderClientTrainingsOnly(host, clientId);
+    } else {
+      host.innerHTML = '<p class="muted" style="font-size:0.8rem">A carregar treinos…</p>';
+      clientTrainingsVisible = 80;
+    }
     try {
       const res = await fetchWithTimeout(ADMIN_DATA_URL, {
         method: 'POST',
@@ -6874,9 +6985,12 @@
       });
       renderClientTrainingsOnly(host, clientId);
     } catch (e) {
-      clientHistoryCache = Object.assign({}, clientHistoryCache, { clientId, trainings: [], monthCounts: [] });
-      renderClientTrainingsOnly(host, clientId);
-      host.insertAdjacentHTML('beforeend', '<p class="muted" style="font-size:0.75rem">Não foi possível carregar treinos do servidor.</p>');
+      if (!hasCache) {
+        clientHistoryCache = Object.assign({}, clientHistoryCache, { clientId, trainings: [], monthCounts: [] });
+        renderClientTrainingsOnly(host, clientId);
+        host.insertAdjacentHTML('beforeend', '<p class="muted" style="font-size:0.75rem">Não foi possível carregar treinos do servidor.</p>');
+      }
+      // If we already painted from cache, keep it on network error
     }
   }
 

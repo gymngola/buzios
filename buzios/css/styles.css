@@ -1527,6 +1527,48 @@ body.drawer-open .drawer {
   gap: 0.75rem;
   margin-top: 0.25rem;
 }
+
+/* Member CTA: text + UI mockup split */
+.home-cta-inner--member {
+  max-width: 1100px;
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+.home-cta-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-width: 28rem;
+}
+.home-cta-mockup {
+  position: relative;
+  z-index: 2;
+  justify-self: stretch;
+}
+.home-cta-mockup picture,
+.home-cta-mockup img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+@media (min-width: 860px) {
+  .home-cta-inner--member {
+    grid-template-columns: minmax(240px, 0.95fr) minmax(280px, 1.15fr);
+    gap: 2rem;
+  }
+}
+@media (max-width: 859px) {
+  .home-cta-mockup {
+    order: -1;
+    max-width: 420px;
+  }
+}
+
 .home-cta-slide-bg {
   position: absolute;
   inset: 0;

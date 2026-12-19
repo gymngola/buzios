@@ -3445,3 +3445,173 @@ button.client-doc-thumb {
     display: none;
   }
 }
+
+/* —— Receitas —— */
+.receitas-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+@media (max-width: 900px) {
+  .receitas-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .receitas-cards { grid-template-columns: 1fr 1fr; }
+}
+.receitas-card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm, 10px);
+  padding: 0.7rem 0.75rem 0.65rem;
+  box-shadow: var(--admin-shadow, 0 1px 2px rgba(15, 42, 50, 0.04));
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.receitas-card-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--admin-muted, #6b7c86);
+}
+.receitas-card-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--admin-text, #0f2a32);
+  line-height: 1.25;
+  word-break: break-word;
+}
+.receitas-card-sub {
+  font-size: 0.72rem;
+  color: var(--admin-muted, #6b7c86);
+}
+.receitas-period-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 0.25rem;
+}
+.receitas-period-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--admin-muted, #6b7c86);
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.receitas-period-btn:hover {
+  color: var(--admin-text, #0f2a32);
+  background: rgba(15, 42, 50, 0.04);
+}
+.receitas-period-btn.active {
+  background: #0f2a32;
+  color: #fff;
+}
+.receitas-chart-wrap {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm, 10px);
+  padding: 0.85rem 0.75rem 0.5rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--admin-shadow, 0 1px 2px rgba(15, 42, 50, 0.04));
+  min-height: 200px;
+  position: relative;
+}
+.receitas-chart {
+  width: 100%;
+  min-height: 180px;
+}
+.receitas-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.receitas-empty {
+  margin: 2rem 0;
+  text-align: center;
+  color: var(--admin-muted, #6b7c86);
+  font-size: 0.88rem;
+}
+.receitas-breakdowns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+@media (max-width: 720px) {
+  .receitas-breakdowns { grid-template-columns: 1fr; }
+}
+.receitas-breakdown {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm, 10px);
+  padding: 0.75rem 0.85rem 0.85rem;
+  box-shadow: var(--admin-shadow, 0 1px 2px rgba(15, 42, 50, 0.04));
+  min-width: 0;
+}
+.receitas-breakdown-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--admin-muted, #6b7c86);
+}
+.receitas-table-wrap {
+  overflow-x: auto;
+}
+.receitas-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.receitas-table th,
+.receitas-table td {
+  text-align: left;
+  padding: 0.4rem 0.35rem;
+  border-bottom: 1px solid var(--admin-border);
+  vertical-align: top;
+}
+.receitas-table th {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--admin-muted, #6b7c86);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.receitas-table td.num,
+.receitas-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.receitas-table tr:last-child td {
+  border-bottom: none;
+}
+.receitas-bar-inline {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #c5d4da;
+  margin-top: 0.25rem;
+  max-width: 100%;
+}
+.receitas-bar-inline > i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #1a7a42;
+  max-width: 100%;
+}

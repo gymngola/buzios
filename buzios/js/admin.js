@@ -553,6 +553,7 @@
     newsletters: 'Newsletter',
     clients: 'Clientes',
     accounts: 'Contas de membros',
+    receitas: 'Receitas',
     trainings: 'Treinos',
     products: 'Planos',
     images: 'Imagens',
@@ -611,6 +612,15 @@
         if (isPanelActive('accounts')) renderAccountsPanel();
       }).catch(() => {
         if (isPanelActive('accounts')) renderAccountsPanel();
+      });
+      refreshStoreIfChanged();
+    }
+    if (name === 'receitas') {
+      renderReceitasPanel();
+      overlayClientsFromD1({ force: true }).then(() => {
+        if (isPanelActive('receitas')) renderReceitasPanel();
+      }).catch(() => {
+        if (isPanelActive('receitas')) renderReceitasPanel();
       });
       refreshStoreIfChanged();
     }
@@ -925,6 +935,7 @@
       renderClients();
       // Treinos list depends on store.clients — refresh if that panel is open
       if (isPanelActive('trainings')) renderTrainingsPanel();
+      if (isPanelActive('receitas')) renderReceitasPanel();
       return true;
     } catch (e) {
       console.warn('D1 clients overlay failed', e);
@@ -6027,6 +6038,259 @@
       return '—';
     }
   }
+
+  // —— Receitas (revenue from registered payments) ——
+  let receitasPeriod = 'month'; // day | week | month | year
+
+  function receitasTodayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function receitasAddDaysISO(iso, delta) {
+    const parts = String(iso).slice(0, 10).split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    dt.setDate(dt.getDate() + delta);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const day = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  /** Monday of the week containing iso (YYYY-MM-DD), local. */
+  function receitasWeekStartISO(iso) {
+    const parts = String(iso).slice(0, 10).split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    const day = dt.getDay(); // 0 Sun … 6 Sat
+    const offset = day === 0 ? -6 : 1 - day;
+    dt.setDate(dt.getDate() + offset);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
+  function flattenClientPayments(clients) {
+    const out = [];
+    (clients || []).forEach(c => {
+      const list = Array.isArray(c.payments) ? c.payments : [];
+      list.forEach(p => {
+        const at = paymentAt(p);
+        const day = at ? String(at).slice(0, 10) : '';
+        if (!day || day.length < 10) return;
+        const amount = Number(p.amount);
+        if (!Number.isFinite(amount) || amount === 0) return;
+        const area = c.area || 'outro';
+        const planLabel = (p.planName || c.planName || c.planId || '').trim() || 'Sem plano';
+        out.push({
+          amount: amount,
+          day: day,
+          area: area,
+          planLabel: planLabel,
+          method: p.method || ''
+        });
+      });
+    });
+    return out;
+  }
+
+  function aggregateReceitas(clients) {
+    const rows = flattenClientPayments(clients);
+    const today = receitasTodayISO();
+    const weekStart = receitasWeekStartISO(today);
+    const monthKey = today.slice(0, 7);
+    const yearKey = today.slice(0, 4);
+
+    const sum = { today: 0, week: 0, month: 0, year: 0, all: 0 };
+    const count = { today: 0, week: 0, month: 0, year: 0, all: 0 };
+    const byDay = Object.create(null);
+    const byWeek = Object.create(null);
+    const byMonth = Object.create(null);
+    const byYear = Object.create(null);
+    const byArea = Object.create(null);
+    const byPlan = Object.create(null);
+
+    rows.forEach(r => {
+      sum.all += r.amount;
+      count.all += 1;
+      byDay[r.day] = (byDay[r.day] || 0) + r.amount;
+      const wk = receitasWeekStartISO(r.day);
+      byWeek[wk] = (byWeek[wk] || 0) + r.amount;
+      const mk = r.day.slice(0, 7);
+      byMonth[mk] = (byMonth[mk] || 0) + r.amount;
+      const yk = r.day.slice(0, 4);
+      byYear[yk] = (byYear[yk] || 0) + r.amount;
+
+      if (r.day === today) { sum.today += r.amount; count.today += 1; }
+      if (r.day >= weekStart && r.day <= today) { sum.week += r.amount; count.week += 1; }
+      if (mk === monthKey) { sum.month += r.amount; count.month += 1; }
+      if (yk === yearKey) { sum.year += r.amount; count.year += 1; }
+
+      const areaKey = r.area || 'outro';
+      if (!byArea[areaKey]) byArea[areaKey] = { amount: 0, count: 0 };
+      byArea[areaKey].amount += r.amount;
+      byArea[areaKey].count += 1;
+
+      const planKey = r.planLabel;
+      if (!byPlan[planKey]) byPlan[planKey] = { amount: 0, count: 0 };
+      byPlan[planKey].amount += r.amount;
+      byPlan[planKey].count += 1;
+    });
+
+    return { sum, count, byDay, byWeek, byMonth, byYear, byArea, byPlan, totalRows: rows.length };
+  }
+
+  function receitasSeriesForPeriod(agg, period) {
+    const today = receitasTodayISO();
+    const series = [];
+    if (period === 'day') {
+      for (let i = 29; i >= 0; i--) {
+        const d = receitasAddDaysISO(today, -i);
+        series.push({ key: d, label: d.slice(8, 10) + '/' + d.slice(5, 7), value: agg.byDay[d] || 0 });
+      }
+    } else if (period === 'week') {
+      let ws = receitasWeekStartISO(today);
+      const keys = [];
+      for (let i = 0; i < 12; i++) {
+        keys.unshift(ws);
+        ws = receitasAddDaysISO(ws, -7);
+      }
+      keys.forEach(k => {
+        series.push({
+          key: k,
+          label: k.slice(8, 10) + '/' + k.slice(5, 7),
+          value: agg.byWeek[k] || 0
+        });
+      });
+    } else if (period === 'month') {
+      const parts = today.split('-').map(Number);
+      let y = parts[0];
+      let m = parts[1];
+      const keys = [];
+      for (let i = 0; i < 12; i++) {
+        keys.unshift(y + '-' + String(m).padStart(2, '0'));
+        m -= 1;
+        if (m < 1) { m = 12; y -= 1; }
+      }
+      keys.forEach(k => {
+        series.push({
+          key: k,
+          label: k.slice(5, 7) + '/' + k.slice(2, 4),
+          value: agg.byMonth[k] || 0
+        });
+      });
+    } else {
+      const years = Object.keys(agg.byYear).sort();
+      if (!years.length) {
+        series.push({ key: today.slice(0, 4), label: today.slice(0, 4), value: 0 });
+      } else {
+        years.forEach(k => {
+          series.push({ key: k, label: k, value: agg.byYear[k] || 0 });
+        });
+      }
+    }
+    return series;
+  }
+
+  function renderReceitasChart(series) {
+    const host = $('#receitasChart');
+    const empty = $('#receitasChartEmpty');
+    if (!host) return;
+    const hasData = series.some(s => s.value > 0);
+    if (empty) empty.hidden = hasData;
+    if (!hasData) {
+      host.innerHTML = '';
+      return;
+    }
+    const max = Math.max.apply(null, series.map(s => s.value)) || 1;
+    const w = Math.max(320, series.length * 28);
+    const h = 180;
+    const padL = 8;
+    const padR = 8;
+    const padT = 12;
+    const padB = 36;
+    const innerW = w - padL - padR;
+    const innerH = h - padT - padB;
+    const gap = 4;
+    const barW = Math.max(6, (innerW / series.length) - gap);
+    const bars = series.map((s, i) => {
+      const bh = Math.round((s.value / max) * innerH);
+      const x = padL + i * (barW + gap) + gap / 2;
+      const y = padT + innerH - bh;
+      const title = escapeHtml(s.key) + ': ' + formatKzLabel(s.value);
+      return '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + Math.max(bh, s.value > 0 ? 2 : 0) +
+        '" rx="3" fill="#1a7a42" opacity="' + (s.value > 0 ? '0.9' : '0.15') + '"><title>' + title + '</title></rect>' +
+        '<text x="' + (x + barW / 2) + '" y="' + (h - 12) + '" text-anchor="middle" font-size="9" fill="#6b7c86">' +
+        escapeHtml(s.label) + '</text>';
+    }).join('');
+    host.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet" role="presentation">' + bars + '</svg>';
+  }
+
+  function renderReceitasBreakdownTable(host, map, labelFn) {
+    if (!host) return;
+    const entries = Object.keys(map).map(k => ({
+      key: k,
+      amount: map[k].amount,
+      count: map[k].count
+    })).sort((a, b) => b.amount - a.amount);
+    if (!entries.length) {
+      host.innerHTML = '<p class="receitas-empty" style="margin:0.5rem 0">Sem dados</p>';
+      return;
+    }
+    const max = entries[0].amount || 1;
+    const rows = entries.map(e => {
+      const pct = Math.round((e.amount / max) * 100);
+      const label = labelFn ? labelFn(e.key) : e.key;
+      return '<tr><td>' + escapeHtml(label) +
+        '<span class="receitas-bar-inline" aria-hidden="true"><i style="width:' + pct + '%"></i></span></td>' +
+        '<td class="num">' + escapeHtml(formatKzLabel(e.amount)) + '</td>' +
+        '<td class="num">' + e.count + '</td></tr>';
+    }).join('');
+    host.innerHTML = '<table class="receitas-table"><thead><tr><th>Nome</th><th class="num">Total</th><th class="num">Pag.</th></tr></thead><tbody>' +
+      rows + '</tbody></table>';
+  }
+
+  function renderReceitasPanel() {
+    const panel = $('#panel-receitas');
+    if (!panel) return;
+    const agg = aggregateReceitas(store.clients || []);
+    const setCard = (valId, countId, amount, n) => {
+      const v = $('#' + valId);
+      const c = $('#' + countId);
+      if (v) v.textContent = formatKzLabel(amount);
+      if (c) c.textContent = n ? (n + (n === 1 ? ' pagamento' : ' pagamentos')) : '0 pagamentos';
+    };
+    setCard('receitasToday', 'receitasTodayCount', agg.sum.today, agg.count.today);
+    setCard('receitasWeek', 'receitasWeekCount', agg.sum.week, agg.count.week);
+    setCard('receitasMonth', 'receitasMonthCount', agg.sum.month, agg.count.month);
+    setCard('receitasYear', 'receitasYearCount', agg.sum.year, agg.count.year);
+
+    $$('.receitas-period-btn').forEach(btn => {
+      const on = btn.getAttribute('data-receitas-period') === receitasPeriod;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    const series = receitasSeriesForPeriod(agg, receitasPeriod);
+    renderReceitasChart(series);
+    renderReceitasBreakdownTable($('#receitasByArea'), agg.byArea, (k) => formatAreaLabel(k) || 'Outro');
+    renderReceitasBreakdownTable($('#receitasByPlan'), agg.byPlan, null);
+  }
+
+  $$('.receitas-period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = btn.getAttribute('data-receitas-period');
+      if (!p || p === receitasPeriod) {
+        renderReceitasPanel();
+        return;
+      }
+      receitasPeriod = p;
+      renderReceitasPanel();
+    });
+  });
 
   function accountStatusLabel(c) {
     const st = String((c && c.accountStatus) || '').toLowerCase();

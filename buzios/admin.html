@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261218e">
+  <link rel="stylesheet" href="css/admin.css?v=20261220a">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -261,6 +261,55 @@
         <div id="accountsList" class="accounts-list"></div>
       </div>
 
+      <!-- Receitas / revenue from registered payments -->
+      <div id="panel-receitas" class="panel">
+        <div class="clients-page-head">
+          <p class="clients-desc">Totais a partir dos pagamentos já registados nos clientes (activar, renovar ou pagamento manual). Inclui activos, expirados e arquivados enquanto o histórico existir.</p>
+        </div>
+        <div class="receitas-cards" id="receitasCards" aria-label="Resumo de receitas">
+          <div class="receitas-card">
+            <span class="receitas-card-label">Hoje</span>
+            <strong class="receitas-card-value" id="receitasToday">—</strong>
+            <span class="receitas-card-sub" id="receitasTodayCount"></span>
+          </div>
+          <div class="receitas-card">
+            <span class="receitas-card-label">Esta semana</span>
+            <strong class="receitas-card-value" id="receitasWeek">—</strong>
+            <span class="receitas-card-sub" id="receitasWeekCount"></span>
+          </div>
+          <div class="receitas-card">
+            <span class="receitas-card-label">Este mês</span>
+            <strong class="receitas-card-value" id="receitasMonth">—</strong>
+            <span class="receitas-card-sub" id="receitasMonthCount"></span>
+          </div>
+          <div class="receitas-card">
+            <span class="receitas-card-label">Este ano</span>
+            <strong class="receitas-card-value" id="receitasYear">—</strong>
+            <span class="receitas-card-sub" id="receitasYearCount"></span>
+          </div>
+        </div>
+        <div class="receitas-period-bar" role="tablist" aria-label="Período do gráfico">
+          <button type="button" class="receitas-period-btn" data-receitas-period="day" role="tab" aria-selected="false">Dia</button>
+          <button type="button" class="receitas-period-btn" data-receitas-period="week" role="tab" aria-selected="false">Semana</button>
+          <button type="button" class="receitas-period-btn active" data-receitas-period="month" role="tab" aria-selected="true">Mês</button>
+          <button type="button" class="receitas-period-btn" data-receitas-period="year" role="tab" aria-selected="false">Ano</button>
+        </div>
+        <div class="receitas-chart-wrap">
+          <div id="receitasChart" class="receitas-chart" role="img" aria-label="Gráfico de receitas"></div>
+          <p id="receitasChartEmpty" class="receitas-empty" hidden>Ainda não há pagamentos registados neste período.</p>
+        </div>
+        <div class="receitas-breakdowns">
+          <div class="receitas-breakdown">
+            <h3 class="receitas-breakdown-title">Por área</h3>
+            <div id="receitasByArea" class="receitas-table-wrap"></div>
+          </div>
+          <div class="receitas-breakdown">
+            <h3 class="receitas-breakdown-title">Por plano</h3>
+            <div id="receitasByPlan" class="receitas-table-wrap"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Trainings / attendance -->
       <div id="panel-trainings" class="panel">
         <div class="clients-page-head">
@@ -420,6 +469,10 @@
         <button type="button" data-panel="accounts" title="Contas de membros">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/><circle cx="12" cy="16" r="1.5"/></svg>
           <span class="nav-label">Contas</span>
+        </button>
+        <button type="button" data-panel="receitas" title="Receitas">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3v18"/><path d="M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/></svg>
+          <span class="nav-label">Receitas</span>
         </button>
         <button type="button" data-panel="trainings" title="Treinos">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11M4 8.5v7M20 8.5v7"/></svg>
@@ -950,7 +1003,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261219c"></script>
+  <script src="js/admin.js?v=20261220a"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

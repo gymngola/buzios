@@ -1594,9 +1594,9 @@ body.drawer-open .drawer {
   .phone-mockup-install {
     max-width: 150px;
   }
-  /* Member screenshot: keep readable but leave room for controls */
+  /* Member screenshot: larger on mobile, still clears controls */
   .home-cta-slide--member .home-cta-mockup {
-    max-width: 320px;
+    max-width: min(100%, 400px);
     margin-inline: auto;
   }
 }

@@ -868,14 +868,14 @@
     }
 
     if (deferredSiteInstall) {
-      if (body) body.textContent = 'Instale o Búzios no ecrã inicial para abrir mais rápido, como uma app — sem loja de aplicações.';
+      if (body) body.textContent = 'Instale o Búzios no ecrã inicial para abrir mais rápido, como uma app — sem App Store nem Play Store.';
       if (steps) steps.innerHTML = '<li>Toque em <strong>Instalar agora</strong> e confirme no diálogo do browser.</li>';
       if (confirmBtn) confirmBtn.hidden = false;
       return;
     }
 
     if (isIosDevice()) {
-      if (body) body.textContent = 'Use o Búzios como uma app no telemóvel. Sem loja de aplicações — instala directamente a partir do browser.';
+      if (body) body.textContent = 'Use o Búzios como uma app no telemóvel. Sem App Store nem Play Store — instala directamente a partir do browser.';
       if (steps) steps.innerHTML = [
         '<li><strong>iPhone / iPad (Safari)</strong> — abra este site no <strong>Safari</strong> (não no Chrome nem noutro browser).</li>',
         '<li>Toque no botão <strong>Partilhar</strong> — o ícone do quadrado com a seta para cima (barra inferior no iPhone, ou superior no iPad).</li>',
@@ -883,7 +883,7 @@
         '<li>Confirme em <strong>Adicionar</strong>. O ícone da app aparece no ecrã principal e abre em ecrã cheio.</li>'
       ].join('');
     } else {
-      if (body) body.textContent = 'Use o Búzios como uma app no telemóvel ou computador. Sem loja de aplicações — instala directamente a partir do browser.';
+      if (body) body.textContent = 'Use o Búzios como uma app no telemóvel ou computador. Sem App Store nem Play Store — instala directamente a partir do browser.';
       if (steps) steps.innerHTML = [
         '<li><strong>Android (Chrome)</strong> — abra o site no Chrome → menu <strong>⋮</strong> → <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong> → confirmar.</li>',
         '<li><strong>Computador (Chrome / Edge)</strong> — ícone de instalação na barra de endereço (à direita), ou Menu → <strong>Instalar Búzios</strong>.</li>',

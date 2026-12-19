@@ -6750,6 +6750,26 @@
   }
 
   async function persistNewTraining(clientId, trainedAt, note) {
+    const day = (trainedAt || '').slice(0, 10);
+    const tempId = 'opt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const optimisticRow = {
+      id: tempId,
+      clientId: clientId,
+      trainedAt: trainedAt,
+      trainedDate: day,
+      recordedBy: getAdminName() || '',
+      note: String(note || '').trim()
+    };
+
+    // Optimistic: paint immediately, then confirm with server
+    applyTrainingCacheAdd(optimisticRow);
+    if (editingClientId === clientId || editingClientId) {
+      refreshClientTrainingsUi(editingClientId || clientId);
+    }
+    toast(day && day !== todayISO()
+      ? 'Treino registado em ' + formatDatePT(day)
+      : 'Treino registado');
+
     try {
       const res = await fetchWithTimeout(ADMIN_DATA_URL, {
         method: 'POST',
@@ -6765,23 +6785,13 @@
       if (!res.ok) throw new Error('status ' + res.status);
       const data = await res.json();
       if (!data || !data.ok) throw new Error((data && data.error) || 'fail');
-      const day = (trainedAt || '').slice(0, 10);
-      toast(day && day !== todayISO()
-        ? 'Treino registado em ' + formatDatePT(day)
-        : 'Treino registado');
-      // Local cache update → instant UI, no full tab reload
+
+      // Swap temp row for the real server row (stable id)
+      applyTrainingCacheDelete(tempId);
       if (data.training) {
         applyTrainingCacheAdd(data.training);
       } else {
-        // Fallback shape if worker returns ok without row
-        applyTrainingCacheAdd({
-          id: 'local-' + Date.now(),
-          clientId: clientId,
-          trainedAt: trainedAt,
-          trainedDate: day,
-          recordedBy: getAdminName() || '',
-          note: String(note || '').trim()
-        });
+        applyTrainingCacheAdd(Object.assign({}, optimisticRow, { id: 'local-' + Date.now() }));
       }
       if (editingClientId === clientId || editingClientId) {
         refreshClientTrainingsUi(editingClientId || clientId);
@@ -6789,6 +6799,10 @@
       refreshTrainingsSideEffects();
     } catch (e) {
       console.warn('add_training failed', e);
+      applyTrainingCacheDelete(tempId);
+      if (editingClientId === clientId || editingClientId) {
+        refreshClientTrainingsUi(editingClientId || clientId);
+      }
       toast(isTimeoutError(e) ? 'Servidor não respondeu' : 'Erro ao registar treino');
     }
   }
@@ -6814,6 +6828,14 @@
     if (!(await adminConfirm('Apagar esta sessão de treino?', {
       title: 'Apagar treino', confirmLabel: 'Apagar', danger: true
     }))) return;
+
+    // Snapshot for rollback, then optimistic remove
+    const list = Array.isArray(clientHistoryCache.trainings) ? clientHistoryCache.trainings : [];
+    const snapshot = list.find(t => t && t.id === id) || null;
+    applyTrainingCacheDelete(id);
+    if (editingClientId) refreshClientTrainingsUi(editingClientId);
+    toast('Sessão apagada');
+
     try {
       const res = await fetchWithTimeout(ADMIN_DATA_URL, {
         method: 'POST',
@@ -6827,13 +6849,13 @@
         cache: 'no-store'
       }, WORKER_FETCH_MS);
       if (!res.ok) throw new Error('status ' + res.status);
-      toast('Sessão apagada');
-      // Local cache update → instant UI, no full tab reload
-      applyTrainingCacheDelete(id);
-      if (editingClientId) refreshClientTrainingsUi(editingClientId);
       refreshTrainingsSideEffects();
     } catch (e) {
       console.warn('delete_training failed', e);
+      if (snapshot) {
+        applyTrainingCacheAdd(snapshot);
+        if (editingClientId) refreshClientTrainingsUi(editingClientId);
+      }
       toast('Erro ao apagar sessão');
     }
   }

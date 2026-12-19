@@ -1017,6 +1017,64 @@ async function handleAdminData(request, env) {
     }
   }
 
+  // —— Member online accounts (portal) ——
+  if (action === 'member_account_reset' || action === 'member_account_delete') {
+    if (!env.DB) return json({ error: 'D1 not bound' }, 500);
+    const clientId = data && data.clientId;
+    if (!clientId) return json({ error: 'clientId required' }, 400);
+    try {
+      await d1ClearPassword(env, clientId);
+      await d1Audit(
+        env,
+        action,
+        'member_account',
+        String(clientId),
+        action === 'member_account_delete' ? 'conta online apagada' : 'password limpa — pode criar conta de novo',
+        adminName
+      );
+      return json({ ok: true });
+    } catch (e) {
+      console.error(action, e && e.message);
+      return json({ error: 'D1 write failed: ' + (e && e.message) }, 500);
+    }
+  }
+
+  if (action === 'member_account_suspend') {
+    if (!env.DB) return json({ error: 'D1 not bound' }, 500);
+    const clientId = data && data.clientId;
+    if (!clientId) return json({ error: 'clientId required' }, 400);
+    try {
+      const hash = await d1GetPasswordHash(env, clientId);
+      if (!hash) return json({ error: 'Cliente sem conta online' }, 400);
+      await d1SetAccountStatus(env, clientId, 'suspended');
+      await d1Audit(env, 'member_account_suspend', 'member_account', String(clientId), 'suspensa', adminName);
+      return json({ ok: true });
+    } catch (e) {
+      console.error('member_account_suspend', e && e.message);
+      return json({ error: 'D1 write failed: ' + (e && e.message) }, 500);
+    }
+  }
+
+  if (action === 'member_account_reactivate') {
+    if (!env.DB) return json({ error: 'D1 not bound' }, 500);
+    const clientId = data && data.clientId;
+    if (!clientId) return json({ error: 'clientId required' }, 400);
+    try {
+      const hash = await d1GetPasswordHash(env, clientId);
+      if (!hash) {
+        return json({
+          error: 'Sem palavra-passe. O cliente deve criar conta de novo com o email do registo.'
+        }, 400);
+      }
+      await d1SetAccountStatus(env, clientId, 'active');
+      await d1Audit(env, 'member_account_reactivate', 'member_account', String(clientId), 'reactivada', adminName);
+      return json({ ok: true });
+    } catch (e) {
+      console.error('member_account_reactivate', e && e.message);
+      return json({ error: 'D1 write failed: ' + (e && e.message) }, 500);
+    }
+  }
+
   // Bulk import monthly training counts from legacy Excel (NUM. VEZES).
   // data.records: [{ memberNumber, year, month, count, name? }]
   // Creates `count` session rows spread across the month (approx. days for history).
@@ -1556,6 +1614,7 @@ function rowToClient(r) {
     photoUrl: r.photo_url || null,
     accountStatus: r.account_status || null,
     lastLoginAt: r.last_login_at || null,
+    hasOnlineAccount: !!(r.has_online_account === 1 || r.has_online_account === true || r.password_hash),
     attachments: attachments,
     documents: documents,
     paymentProof: paymentProof
@@ -1571,7 +1630,8 @@ async function d1ListClients(env) {
             membership_status, billing_status, last_payment_at, payments_json,
             notes, emergency_name, emergency_phone, from_import, from_submission,
             created_at, updated_at, deleted_at, photo_url, account_status,
-            last_login_at, documents_json
+            last_login_at, documents_json,
+            CASE WHEN password_hash IS NOT NULL AND password_hash != '' THEN 1 ELSE 0 END AS has_online_account
      FROM clients`
   ).all();
   return (res.results || []).map(rowToClient);
@@ -2767,6 +2827,15 @@ async function d1ClearPassword(env, id) {
     .run();
 }
 
+async function d1SetAccountStatus(env, id, status) {
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `UPDATE clients SET account_status = ?, updated_at = ? WHERE id = ?`
+  )
+    .bind(status, now, String(id))
+    .run();
+}
+
 async function d1TouchLogin(env, id) {
   const now = new Date().toISOString();
   await env.DB.prepare(
@@ -2798,6 +2867,11 @@ async function handleClientAuth(request, env) {
       if (!email || !password) return json({ error: 'Email e palavra-passe são obrigatórios' }, 400);
       const client = await d1FindClientByEmail(env, email);
       if (!client) return json({ error: 'Email ou palavra-passe incorrectos' }, 401);
+      if (String(client.accountStatus || '') === 'suspended') {
+        return json({
+          error: 'A sua conta online está suspensa. Contacte o ginásio.'
+        }, 403);
+      }
       const hash = await d1GetPasswordHash(env, client.id);
       if (!hash) {
         return json({
@@ -2842,6 +2916,9 @@ async function handleClientAuth(request, env) {
       if (!clientId) return json({ error: 'Sessão inválida ou expirada' }, 401);
       const client = await d1FindClientById(env, clientId);
       if (!client) return json({ error: 'Sessão inválida' }, 401);
+      if (String(client.accountStatus || '') === 'suspended') {
+        return json({ error: 'A sua conta online está suspensa. Contacte o ginásio.' }, 403);
+      }
       const trainingsThisMonth = await d1CountTrainingsThisMonth(env, clientId);
       let trainingSheet = null;
       try {
@@ -2857,6 +2934,10 @@ async function handleClientAuth(request, env) {
     if (action === 'change_password') {
       const clientId = await verifyToken(env, body.token);
       if (!clientId) return json({ error: 'Sessão inválida ou expirada' }, 401);
+      const meClient = await d1FindClientById(env, clientId);
+      if (meClient && String(meClient.accountStatus || '') === 'suspended') {
+        return json({ error: 'A sua conta online está suspensa. Contacte o ginásio.' }, 403);
+      }
       const current = String(body.currentPassword || body.oldPassword || '');
       const next = String(body.newPassword || body.password || '');
       if (!current || !next) return json({ error: 'Palavras-passe em falta' }, 400);

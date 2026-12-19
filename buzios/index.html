@@ -98,12 +98,12 @@
 
       <nav class="desktop-nav" aria-label="Principal">
         <a href="index.html" class="nav-link">Início</a>
+        <a href="conta.html" class="nav-link">Área do membro</a>
         <a href="ginasio.html" class="nav-link">Ginásio</a>
         <a href="natacao.html" class="nav-link">Natação</a>
         <a href="planos.html" class="nav-link">Planos</a>
         <a href="inscricao.html" class="nav-link">Inscrição</a>
         <a href="contacto.html" class="nav-link">Contacto</a>
-        <a href="conta.html" class="nav-link">Entrar</a>
         <button type="button" class="nav-link nav-install-btn" id="installSiteAppBtn" title="Instalar app no dispositivo">Instalar app</button>
       </nav>
     </div>
@@ -124,12 +124,12 @@
     </div>
     <nav class="drawer-nav">
       <a href="index.html">Início</a>
+      <a href="conta.html">Área do membro</a>
       <a href="ginasio.html">Ginásio</a>
       <a href="natacao.html">Natação</a>
       <a href="planos.html">Planos & Preços</a>
       <a href="inscricao.html">Inscrição</a>
       <a href="contacto.html">Contacto</a>
-      <a href="conta.html">Entrar</a>
       <button type="button" class="drawer-install-btn" id="installSiteAppBtnDrawer" title="Instalar app no dispositivo">
         <span class="drawer-install-icon" aria-hidden="true">↓</span>
         Instalar app
@@ -184,32 +184,142 @@
       </div>
     </section>
 
-    <!-- Promoção de Dezembro (auto-hides after 31 Dec 2026) -->
-    <section class="promo-dezembro" id="promoDezembro" hidden>
-      <img class="promo-dezembro-bg" src="images/promo-dezembro-natacao.jpg" alt="Piscina Búzios Health Club" width="1400" height="1050" loading="lazy">
-      <div class="promo-dezembro-overlay" aria-hidden="true"></div>
-      <div class="container">
-        <span class="promo-dezembro-badge">Promoção de Dezembro</span>
-        <h2 class="promo-dezembro-title">Aulas de Natação<br>5× por semana</h2>
-        <p class="promo-dezembro-sub">Segunda a Sexta · Horário 18:50 – 19:50</p>
-        <div class="promo-dezembro-price">45.000 Kz <small>/ mês</small></div>
-        <p class="promo-dezembro-meta">
-          <span>Inscrição: 10.500 Kz</span>
-          <span>·</span>
-          <span>Válido até 31 de Dezembro</span>
-        </p>
-        <div class="promo-dezembro-actions">
-          <a href="inscricao.html?promo=dezembro-natacao" class="btn btn-accent">Inscrever-me nesta promoção</a>
-        </div>
+    <!-- Home CTAs carousel: Promo → Criar conta → Instalar app -->
+    <section class="home-cta-carousel" id="homeCtaCarousel" aria-label="Destaques">
+      <div class="home-cta-track" id="homeCtaTrack">
+        <!-- Slide 1: Promo Dezembro (hidden after 31 Dec 2026) -->
+        <article class="home-cta-slide promo-dezembro is-active" id="promoDezembro" data-slide="promo" hidden>
+          <img class="promo-dezembro-bg" src="images/promo-dezembro-natacao.jpg" alt="Piscina Búzios Health Club" width="1400" height="1050" loading="lazy">
+          <div class="promo-dezembro-overlay" aria-hidden="true"></div>
+          <div class="container home-cta-inner">
+            <span class="promo-dezembro-badge">Promoção de Dezembro</span>
+            <h2 class="promo-dezembro-title">Aulas de Natação<br>5× por semana</h2>
+            <p class="promo-dezembro-sub">Segunda a Sexta · Horário 18:50 – 19:50</p>
+            <div class="promo-dezembro-price">45.000 Kz <small>/ mês</small></div>
+            <p class="promo-dezembro-meta">
+              <span>Inscrição: 10.500 Kz</span>
+              <span>·</span>
+              <span>Válido até 31 de Dezembro</span>
+            </p>
+            <div class="promo-dezembro-actions">
+              <a href="inscricao.html?promo=dezembro-natacao" class="btn btn-accent">Inscrever-me nesta promoção</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Slide 2: Criar conta -->
+        <article class="home-cta-slide home-cta-slide--member" data-slide="conta" hidden>
+          <div class="home-cta-slide-bg home-cta-slide-bg--member" aria-hidden="true"></div>
+          <div class="container home-cta-inner">
+            <span class="home-cta-badge">Área do membro</span>
+            <h2 class="home-cta-title">Já é cliente?</h2>
+            <p class="home-cta-sub">Crie a sua conta com o email da inscrição e veja o plano e os treinos no telemóvel ou computador.</p>
+            <div class="home-cta-actions">
+              <a href="conta.html" class="btn btn-accent">Criar conta / Entrar</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Slide 3: Instalar app -->
+        <article class="home-cta-slide home-cta-slide--install" data-slide="install" hidden>
+          <div class="home-cta-slide-bg home-cta-slide-bg--install" aria-hidden="true"></div>
+          <div class="container home-cta-inner">
+            <span class="home-cta-badge">App Búzios</span>
+            <h2 class="home-cta-title">Instalar a app Búzios</h2>
+            <p class="home-cta-sub">Abra o site como aplicação no telemóvel ou computador — sem loja de apps.</p>
+            <div class="home-cta-actions">
+              <button type="button" class="btn btn-accent" id="homeCtaInstallBtn">Ver como instalar</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="home-cta-controls" id="homeCtaControls" hidden>
+        <button type="button" class="home-cta-prev" id="homeCtaPrev" aria-label="Slide anterior">‹</button>
+        <div class="home-cta-dots" id="homeCtaDots" role="tablist" aria-label="Slides"></div>
+        <button type="button" class="home-cta-next" id="homeCtaNext" aria-label="Slide seguinte">›</button>
       </div>
     </section>
     <script>
       (function () {
-        // Auto-hide after 31 Dec 2026 23:59:59 WAT (UTC+1)
         var end = new Date('2026-12-31T23:59:59+01:00').getTime();
-        if (Date.now() < end) {
-          var el = document.getElementById('promoDezembro');
-          if (el) el.hidden = false;
+        var promoLive = Date.now() < end;
+        var promo = document.getElementById('promoDezembro');
+        var slides = Array.prototype.slice.call(document.querySelectorAll('#homeCtaTrack .home-cta-slide'));
+        var active = [];
+        slides.forEach(function (s) {
+          if (s.id === 'promoDezembro' && !promoLive) {
+            s.hidden = true;
+            s.setAttribute('hidden', '');
+            return;
+          }
+          s.hidden = false;
+          s.removeAttribute('hidden');
+          active.push(s);
+        });
+        if (!active.length) return;
+        var idx = 0;
+        var controls = document.getElementById('homeCtaControls');
+        var dotsWrap = document.getElementById('homeCtaDots');
+        var prevBtn = document.getElementById('homeCtaPrev');
+        var nextBtn = document.getElementById('homeCtaNext');
+        if (active.length > 1 && controls) {
+          controls.hidden = false;
+          controls.removeAttribute('hidden');
+        }
+        function render() {
+          active.forEach(function (s, i) {
+            if (i === idx) s.classList.add('is-active');
+            else s.classList.remove('is-active');
+          });
+          if (dotsWrap) {
+            var dots = dotsWrap.querySelectorAll('button');
+            dots.forEach(function (d, i) {
+              d.classList.toggle('is-active', i === idx);
+              d.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+            });
+          }
+        }
+        if (dotsWrap) {
+          dotsWrap.innerHTML = '';
+          active.forEach(function (_, i) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-label', 'Slide ' + (i + 1));
+            b.addEventListener('click', function () { idx = i; render(); });
+            dotsWrap.appendChild(b);
+          });
+        }
+        if (prevBtn) prevBtn.addEventListener('click', function () {
+          idx = (idx - 1 + active.length) % active.length;
+          render();
+        });
+        if (nextBtn) nextBtn.addEventListener('click', function () {
+          idx = (idx + 1) % active.length;
+          render();
+        });
+        render();
+        // optional soft auto-advance every 8s when >1 slide
+        if (active.length > 1) {
+          setInterval(function () {
+            if (document.hidden) return;
+            idx = (idx + 1) % active.length;
+            render();
+          }, 8000);
+        }
+        var installBtn = document.getElementById('homeCtaInstallBtn');
+        if (installBtn) {
+          installBtn.addEventListener('click', function () {
+            if (typeof window.openSiteInstallModal === 'function') {
+              window.openSiteInstallModal();
+            } else {
+              var modal = document.getElementById('installSiteModal');
+              if (modal) {
+                modal.hidden = false;
+                modal.removeAttribute('hidden');
+              }
+            }
+          });
         }
       })();
     </script>
@@ -750,7 +860,7 @@
         <a href="planos.html">Planos</a>
         <a href="inscricao.html">Inscrição</a>
         <a href="contacto.html">Contacto</a>
-        <a href="conta.html">Entrar</a>
+        <a href="conta.html">Área do membro</a>
       </nav>
 
       <div class="footer-legal">
@@ -765,7 +875,7 @@
   </footer>
 
   <script src="js/products.js"></script>
-  <script src="js/app.js?v=20261109c"></script>
+  <script src="js/app.js?v=20261219a"></script>
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
     if ('serviceWorker' in navigator) {
@@ -776,8 +886,8 @@
   <div class="modal-backdrop" id="installSiteModal" hidden>
     <div class="install-modal" role="dialog" aria-modal="true" aria-labelledby="installSiteTitle">
       <button type="button" class="install-modal-close" id="closeInstallSiteModal" aria-label="Fechar">×</button>
-      <h2 id="installSiteTitle">Instalar Búzios</h2>
-      <p id="installSiteBody" class="install-modal-body">Adicione o site ao ecrã inicial para abrir como aplicação.</p>
+      <h2 id="installSiteTitle">Instalar a app Búzios</h2>
+      <p id="installSiteBody" class="install-modal-body">Use o Búzios como uma app no telemóvel ou computador. Sem loja de aplicações — instala directamente a partir do browser.</p>
       <ol id="installSiteSteps" class="install-modal-steps"></ol>
       <div class="install-modal-actions">
         <button type="button" class="btn btn-primary" id="installSiteConfirmBtn" hidden>Instalar agora</button>

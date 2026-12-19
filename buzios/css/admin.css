@@ -3276,3 +3276,172 @@ button.client-doc-thumb {
   gap: 0.35rem;
   margin-top: 0.35rem;
 }
+
+
+/* Training sheet — exercise image thumb */
+.ts-ex-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.45rem;
+}
+.ts-ex-img-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.ts-ex-avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  border: 1px solid #ddd;
+  background: #f4f4f4;
+  padding: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ts-ex-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ts-ex-avatar--empty {
+  color: #888;
+  font-size: 1rem;
+  line-height: 1;
+  border-style: dashed;
+  cursor: pointer;
+}
+.ts-ex-avatar.has-photo {
+  border-color: #ccc;
+  cursor: zoom-in;
+}
+.ts-ex-img-clear {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #666;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ts-ex-img-clear:hover {
+  background: #fee;
+  color: #a00;
+  border-color: #eaa;
+}
+.ts-ex-name {
+  min-width: 0;
+  width: 100%;
+}
+.ts-ex-meta {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.ts-ex-sets,
+.ts-ex-reps {
+  width: 4.5rem;
+}
+@media (max-width: 560px) {
+  .ts-ex-row {
+    grid-template-columns: auto 1fr;
+  }
+  .ts-ex-meta {
+    grid-column: 1 / -1;
+    padding-left: 2.55rem;
+  }
+}
+
+
+/* Member accounts panel */
+.accounts-list {
+  margin-top: 0.5rem;
+}
+.accounts-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  background: #fff;
+}
+.accounts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.accounts-table th,
+.accounts-table td {
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+.accounts-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #777;
+  background: #fafafa;
+  font-weight: 600;
+}
+.accounts-table tr:last-child td {
+  border-bottom: none;
+}
+.accounts-email {
+  word-break: break-all;
+  max-width: 14rem;
+}
+.accounts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.accounts-actions .btn-sm {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.75rem;
+  border-radius: 6px;
+}
+.btn-danger-text {
+  color: #a33 !important;
+  border-color: #e0b0b0 !important;
+}
+.account-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #eee;
+  color: #555;
+}
+.account-status-pill.is-ok {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+.account-status-pill.is-warn {
+  background: #fff3e0;
+  color: #e65100;
+}
+@media (max-width: 720px) {
+  .accounts-table th:nth-child(2),
+  .accounts-table td:nth-child(2),
+  .accounts-table th:nth-child(5),
+  .accounts-table td:nth-child(5) {
+    display: none;
+  }
+}

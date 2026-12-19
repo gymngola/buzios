@@ -289,6 +289,45 @@
     renderTrainingSheetReadonly(c.trainingSheet);
   }
 
+
+  function openExLightbox(url, name) {
+    if (!url) return;
+    var box = $('#exLightbox');
+    var img = $('#exLightboxImg');
+    var cap = $('#exLightboxCaption');
+    if (!box || !img) return;
+    img.src = url;
+    img.alt = name || 'Exercício';
+    if (cap) {
+      cap.textContent = name || '';
+      cap.hidden = !name;
+    }
+    box.hidden = false;
+    box.removeAttribute('hidden');
+    box.classList.add('open');
+  }
+
+  function closeExLightbox() {
+    var box = $('#exLightbox');
+    var img = $('#exLightboxImg');
+    if (!box) return;
+    box.classList.remove('open');
+    box.hidden = true;
+    box.setAttribute('hidden', '');
+    if (img) img.src = '';
+  }
+
+  function bindExLightboxClicks(root) {
+    var host = root || document;
+    host.querySelectorAll('[data-ex-lightbox]').forEach(function (btn) {
+      if (btn._exLbBound) return;
+      btn._exLbBound = true;
+      btn.addEventListener('click', function () {
+        openExLightbox(btn.getAttribute('data-ex-lightbox'), btn.getAttribute('data-ex-name') || '');
+      });
+    });
+  }
+
   function renderTrainingSheetReadonly(sheet) {
     var host = $('#treinoSheetHost');
     if (!host) return;
@@ -341,9 +380,16 @@
           if (ex.reps) detail.push(ex.reps + ' reps');
           if (ex.rest) detail.push('descanso ' + ex.rest);
           if (ex.temp) detail.push('temp ' + ex.temp);
-          html += '<li><span class="ex-name">' + escapeHtml(line) + '</span>';
+          var imgUrl = (ex && ex.imageUrl) ? String(ex.imageUrl) : '';
+          html += '<li class="sheet-ex-item">';
+          if (imgUrl) {
+            html += '<button type="button" class="ex-avatar" data-ex-lightbox="' + escapeHtml(imgUrl) + '" data-ex-name="' + escapeHtml(line) + '" title="Ver exercício">';
+            html += '<img src="' + escapeHtml(imgUrl) + '" alt="" loading="lazy">';
+            html += '</button>';
+          }
+          html += '<span class="ex-text"><span class="ex-name">' + escapeHtml(line) + '</span>';
           if (detail.length) html += '<span class="ex-detail">' + escapeHtml(detail.join(' · ')) + '</span>';
-          html += '</li>';
+          html += '</span></li>';
         });
         html += '</ul>';
       }
@@ -388,6 +434,7 @@
     }
     html += '</div></div>';
     host.innerHTML = html;
+    bindExLightboxClicks(host);
   }
 
   /* ——— Auth forms ——— */
@@ -614,6 +661,18 @@
       });
     });
   }
+
+  
+  document.addEventListener('click', function (e) {
+    var box = $('#exLightbox');
+    if (!box || box.hidden) return;
+    if (e.target === box || e.target.id === 'exLightboxClose' || e.target.id === 'exLightboxCaption') {
+      closeExLightbox();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeExLightbox();
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     bind();

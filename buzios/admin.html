@@ -243,6 +243,24 @@
         </div>
       </div>
 
+      <!-- Member online accounts -->
+      <div id="panel-accounts" class="panel">
+        <div class="clients-page-head">
+          <p class="clients-desc">Contas online criadas pelos sócios na área do membro. Pode repor a palavra-passe (para voltarem a criar conta), suspender o acesso, reactivar ou apagar a conta online — o registo de cliente em <strong>Clientes</strong> mantém-se.</p>
+        </div>
+        <div class="clients-sticky">
+          <div class="client-toolbar">
+            <input type="search" id="accountsSearch" placeholder="Pesquisar nome, email ou nº…" autocomplete="off" aria-label="Pesquisar contas">
+            <select id="accountsFilter" aria-label="Filtrar contas">
+              <option value="all">Todas com conta</option>
+              <option value="active">Activas</option>
+              <option value="suspended">Suspensas</option>
+            </select>
+          </div>
+        </div>
+        <div id="accountsList" class="accounts-list"></div>
+      </div>
+
       <!-- Trainings / attendance -->
       <div id="panel-trainings" class="panel">
         <div class="clients-page-head">
@@ -398,6 +416,10 @@
         <button type="button" data-panel="clients" title="Clientes">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 4 4"/></svg>
           <span class="nav-label">Clientes</span>
+        </button>
+        <button type="button" data-panel="accounts" title="Contas de membros">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/><circle cx="12" cy="16" r="1.5"/></svg>
+          <span class="nav-label">Contas</span>
         </button>
         <button type="button" data-panel="trainings" title="Treinos">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11M4 8.5v7M20 8.5v7"/></svg>
@@ -567,10 +589,7 @@
             <div class="form-row"><label>Início do plano</label><input type="date" id="cPlanStart"></div>
             <div class="form-row">
               <label>Fim do plano (vence)</label>
-              <div class="plan-end-row">
-                <input type="date" id="cPlanEnd">
-                <button type="button" id="cPlanEndPlusYear" class="plan-end-plus-year" hidden title="Atalho: soma 1 ano ao fim. Só use se o erro for o ano — mês ou dia corrigem-se à mão.">Ano +1</button>
-              </div>
+              <input type="date" id="cPlanEnd">
             </div>
           </div>
           <p id="cPlanDateHint" class="plan-date-hint" hidden role="status" aria-live="polite"></p>
@@ -931,7 +950,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261218e"></script>
+  <script src="js/admin.js?v=20261219c"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

@@ -552,6 +552,7 @@
     contacts: 'Contactos',
     newsletters: 'Newsletter',
     clients: 'Clientes',
+    accounts: 'Contas de membros',
     trainings: 'Treinos',
     products: 'Planos',
     images: 'Imagens',
@@ -604,6 +605,14 @@
     // Opening Newsletter clears the "unseen" badge (no status field on rows)
     if (name === 'newsletters') {
       markNewslettersSeen();
+    }
+    if (name === 'accounts') {
+      overlayClientsFromD1({ force: true }).then(() => {
+        if (isPanelActive('accounts')) renderAccountsPanel();
+      }).catch(() => {
+        if (isPanelActive('accounts')) renderAccountsPanel();
+      });
+      refreshStoreIfChanged();
     }
     if (name === 'trainings') {
       refreshStoreIfChanged();
@@ -4405,7 +4414,6 @@
   /** Live hint under plan dates + Ano+1 visibility (mirrors enrichClient rules). */
   function updatePlanDateHint() {
     const hint = $('#cPlanDateHint');
-    const plusBtn = $('#cPlanEndPlusYear');
     const planStart = ($('#cPlanStart') && $('#cPlanStart').value) || '';
     const planEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
     const membership = ($('#cMembership') && $('#cMembership').value) || '';
@@ -4414,11 +4422,6 @@
     const days = planEnd ? daysUntil(planEnd) : null;
     const pastEnd = days !== null && days < 0;
     const today = todayISO();
-
-    if (plusBtn) {
-      if (pastEnd) plusBtn.removeAttribute('hidden');
-      else plusBtn.setAttribute('hidden', '');
-    }
 
     if (!hint) return;
 
@@ -4460,7 +4463,7 @@
           Math.abs(days) +
           ' d — hoje ' +
           formatDatePT(today) +
-          '). Corrija dia, mês ou ano do fim, ou use «Pagar e renovar». (Ano +1 só se o erro for o ano.)';
+          '). Corrija dia, mês ou ano do fim, ou use «Pagar e renovar». ';
         return;
       }
       hint.hidden = false;
@@ -5415,16 +5418,6 @@
       updatePlanSummaryLine();
     });
   });
-  $('#cPlanEndPlusYear')?.addEventListener('click', () => {
-    const el = $('#cPlanEnd');
-    if (!el || !el.value || !/^\d{4}-\d{2}-\d{2}$/.test(el.value)) return;
-    const parts = el.value.split('-');
-    const y = Number(parts[0]) + 1;
-    if (!Number.isFinite(y) || y < 2000 || y > 2100) return;
-    el.value = y + '-' + parts[1] + '-' + parts[2];
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    toast('Fim do plano: ' + formatDatePT(el.value));
-  });
   $('#cPayAmount')?.addEventListener('input', () => updatePayPreview());
   // Only push plan/addon totals into pay amount when staff is actually registering a payment
   function syncPayAmountIfPaying() {
@@ -6022,6 +6015,141 @@
     }
   }
 
+
+  /* —— Contas de membros (portal online) —— */
+  function formatLastLogin(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '—';
+      return d.toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return '—';
+    }
+  }
+
+  function accountStatusLabel(c) {
+    const st = String((c && c.accountStatus) || '').toLowerCase();
+    if (st === 'suspended') return { text: 'Suspensa', cls: 'is-warn' };
+    if (st === 'active' || (c && c.hasOnlineAccount)) return { text: 'Activa', cls: 'is-ok' };
+    return { text: '—', cls: '' };
+  }
+
+  function listMemberAccounts() {
+    const all = (store.clients || []).filter(c => !c.deletedAt);
+    return all.filter(c => {
+      if (c.hasOnlineAccount) return true;
+      const st = String(c.accountStatus || '').toLowerCase();
+      return st === 'active' || st === 'suspended';
+    });
+  }
+
+  function renderAccountsPanel() {
+    const host = $('#accountsList');
+    if (!host) return;
+    const q = (($('#accountsSearch') && $('#accountsSearch').value) || '').trim().toLowerCase();
+    const filter = ($('#accountsFilter') && $('#accountsFilter').value) || 'all';
+    let rows = listMemberAccounts();
+    if (filter === 'active') {
+      rows = rows.filter(c => String(c.accountStatus || '').toLowerCase() !== 'suspended');
+    } else if (filter === 'suspended') {
+      rows = rows.filter(c => String(c.accountStatus || '').toLowerCase() === 'suspended');
+    }
+    if (q) {
+      rows = rows.filter(c => {
+        const blob = [c.name, c.email, c.memberNumber, c.phone].map(x => String(x || '').toLowerCase()).join(' ');
+        return blob.indexOf(q) >= 0;
+      });
+    }
+    rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt'));
+
+    if (!rows.length) {
+      host.innerHTML = '<p class="muted" style="padding:1rem 0">Nenhuma conta online' + (q || filter !== 'all' ? ' com estes filtros' : ' ainda') + '.</p>';
+      return;
+    }
+
+    let html = '<div class="accounts-table-wrap"><table class="accounts-table"><thead><tr>';
+    html += '<th>Nome</th><th>Nº</th><th>Email</th><th>Estado</th><th>Último login</th><th>Acções</th>';
+    html += '</tr></thead><tbody>';
+    rows.forEach(c => {
+      const st = accountStatusLabel(c);
+      const suspended = String(c.accountStatus || '').toLowerCase() === 'suspended';
+      html += '<tr data-account-id="' + escapeHtml(c.id) + '">';
+      html += '<td><strong>' + escapeHtml(c.name || '—') + '</strong></td>';
+      html += '<td>' + escapeHtml(c.memberNumber != null ? String(c.memberNumber) : '—') + '</td>';
+      html += '<td class="accounts-email">' + escapeHtml(c.email || '—') + '</td>';
+      html += '<td><span class="account-status-pill ' + st.cls + '">' + escapeHtml(st.text) + '</span></td>';
+      html += '<td>' + escapeHtml(formatLastLogin(c.lastLoginAt)) + '</td>';
+      html += '<td class="accounts-actions">';
+      html += '<button type="button" class="btn-secondary btn-sm" data-account-action="reset" data-id="' + escapeHtml(c.id) + '" title="Limpar palavra-passe para o cliente criar conta de novo">Repor</button>';
+      if (suspended) {
+        html += '<button type="button" class="btn-secondary btn-sm" data-account-action="reactivate" data-id="' + escapeHtml(c.id) + '">Reactivar</button>';
+      } else {
+        html += '<button type="button" class="btn-secondary btn-sm" data-account-action="suspend" data-id="' + escapeHtml(c.id) + '">Suspender</button>';
+      }
+      html += '<button type="button" class="btn-secondary btn-sm btn-danger-text" data-account-action="delete" data-id="' + escapeHtml(c.id) + '" title="Apagar conta online (mantém o cliente)">Apagar</button>';
+      html += '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    host.innerHTML = html;
+  }
+
+  async function runMemberAccountAction(action, clientId) {
+    const labels = {
+      reset: 'Repor a palavra-passe desta conta? O sócio poderá criar conta de novo com o mesmo email.',
+      suspend: 'Suspender o acesso online deste sócio?',
+      reactivate: 'Reactivar o acesso online deste sócio?',
+      delete: 'Apagar a conta online? O registo em Clientes mantém-se; o sócio deixa de conseguir entrar até criar conta de novo.'
+    };
+    const msg = labels[action];
+    if (!msg || !clientId) return;
+    if (!window.confirm(msg)) return;
+    const map = {
+      reset: 'member_account_reset',
+      suspend: 'member_account_suspend',
+      reactivate: 'member_account_reactivate',
+      delete: 'member_account_delete'
+    };
+    const apiAction = map[action];
+    try {
+      const ok = await adminAction(apiAction, { clientId: clientId });
+      if (!ok) {
+        toast('Não foi possível actualizar a conta');
+        return;
+      }
+      // Reflect locally for instant UI
+      const c = (store.clients || []).find(x => x.id === clientId);
+      if (c) {
+        if (action === 'reset' || action === 'delete') {
+          c.hasOnlineAccount = false;
+          c.accountStatus = null;
+        } else if (action === 'suspend') {
+          c.accountStatus = 'suspended';
+        } else if (action === 'reactivate') {
+          c.accountStatus = 'active';
+        }
+      }
+      toast(action === 'reset' ? 'Palavra-passe reposta' : action === 'suspend' ? 'Conta suspensa' : action === 'reactivate' ? 'Conta reactivada' : 'Conta online apagada');
+      renderAccountsPanel();
+      // Pull fresh from D1 when possible
+      try {
+        await overlayClientsFromD1({ force: true });
+        if (isPanelActive('accounts')) renderAccountsPanel();
+      } catch (_) {}
+    } catch (e) {
+      toast(isTimeoutError(e) ? 'Servidor não respondeu' : 'Erro ao actualizar conta');
+    }
+  }
+
+  $('#accountsSearch')?.addEventListener('input', () => renderAccountsPanel());
+  $('#accountsFilter')?.addEventListener('change', () => renderAccountsPanel());
+  $('#accountsList')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-account-action]');
+    if (!btn) return;
+    runMemberAccountAction(btn.getAttribute('data-account-action'), btn.getAttribute('data-id'));
+  });
+
+
   function renderTrainingsPanel() {
     const list = $('#trainingsList');
     const summaryEl = $('#trainingsSummary');
@@ -6275,11 +6403,25 @@
       const exs = Array.isArray(b.exercises) ? b.exercises : [];
       html += '<div class="ts-ex-list">';
       exs.forEach((ex, ei) => {
-        html += '<div class="ts-ex-row form-grid-2" style="gap:0.4rem;margin-bottom:0.4rem" data-bi="' + bi + '" data-ei="' + ei + '">';
+        const imgUrl = (ex && ex.imageUrl) ? String(ex.imageUrl) : '';
+        html += '<div class="ts-ex-row" data-bi="' + bi + '" data-ei="' + ei + '" data-image-url="' + escapeHtml(imgUrl) + '">';
+        html += '<div class="ts-ex-img-wrap">';
+        if (imgUrl) {
+          html += '<button type="button" class="ts-ex-avatar has-photo" data-lightbox-src="' + escapeHtml(imgUrl) + '" data-lightbox-name="' + escapeHtml(ex.name || 'Exercício') + '" title="Ver imagem">';
+          html += '<img src="' + escapeHtml(imgUrl) + '" alt="" loading="lazy">';
+          html += '</button>';
+          html += '<button type="button" class="ts-ex-img-clear" data-bi="' + bi + '" data-ei="' + ei + '" title="Remover imagem">×</button>';
+        } else {
+          html += '<label class="ts-ex-avatar ts-ex-avatar--empty" title="Adicionar imagem">';
+          html += '<span aria-hidden="true">+</span>';
+          html += '<input type="file" class="ts-ex-img-input" accept="image/*" data-bi="' + bi + '" data-ei="' + ei + '" hidden>';
+          html += '</label>';
+        }
+        html += '</div>';
         html += '<input type="text" class="ts-ex-name" placeholder="Exercício" value="' + escapeHtml(ex.name || '') + '">';
-        html += '<div style="display:flex;gap:0.35rem">';
-        html += '<input type="text" class="ts-ex-sets" placeholder="Séries" value="' + escapeHtml(ex.sets || '') + '" style="width:4.5rem">';
-        html += '<input type="text" class="ts-ex-reps" placeholder="Reps" value="' + escapeHtml(ex.reps || '') + '" style="width:4.5rem">';
+        html += '<div class="ts-ex-meta">';
+        html += '<input type="text" class="ts-ex-sets" placeholder="Séries" value="' + escapeHtml(ex.sets || '') + '">';
+        html += '<input type="text" class="ts-ex-reps" placeholder="Reps" value="' + escapeHtml(ex.reps || '') + '">';
         html += '<button type="button" class="icon-btn ts-ex-del" data-bi="' + bi + '" data-ei="' + ei + '" title="Remover">×</button>';
         html += '</div></div>';
       });
@@ -6321,7 +6463,7 @@
         const bi = parseInt(btn.getAttribute('data-bi'), 10);
         if (!_sheetData.blocks[bi]) return;
         if (!Array.isArray(_sheetData.blocks[bi].exercises)) _sheetData.blocks[bi].exercises = [];
-        _sheetData.blocks[bi].exercises.push({ name: '', sets: '', reps: '', rest: '', temp: '' });
+        _sheetData.blocks[bi].exercises.push({ name: '', sets: '', reps: '', rest: '', temp: '', imageUrl: '' });
         renderTrainingSheetForm();
       });
     });
@@ -6354,6 +6496,38 @@
         renderTrainingSheetForm();
       });
     }
+    body.querySelectorAll('.ts-ex-img-input').forEach(input => {
+      input.addEventListener('change', async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const bi = parseInt(input.getAttribute('data-bi'), 10);
+        const ei = parseInt(input.getAttribute('data-ei'), 10);
+        collectSheetFormIntoData();
+        try {
+          toast('A carregar imagem…');
+          const url = await uploadToCloudinary(file);
+          if (!_sheetData.blocks[bi] || !Array.isArray(_sheetData.blocks[bi].exercises)) return;
+          if (!_sheetData.blocks[bi].exercises[ei]) return;
+          _sheetData.blocks[bi].exercises[ei].imageUrl = url;
+          renderTrainingSheetForm();
+          toast('Imagem adicionada');
+        } catch (err) {
+          console.warn('exercise image upload failed', err);
+          toast('Erro no upload: ' + ((err && err.message) || err));
+        }
+      });
+    });
+    body.querySelectorAll('.ts-ex-img-clear').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bi = parseInt(btn.getAttribute('data-bi'), 10);
+        const ei = parseInt(btn.getAttribute('data-ei'), 10);
+        collectSheetFormIntoData();
+        if (_sheetData.blocks[bi] && Array.isArray(_sheetData.blocks[bi].exercises) && _sheetData.blocks[bi].exercises[ei]) {
+          _sheetData.blocks[bi].exercises[ei].imageUrl = '';
+        }
+        renderTrainingSheetForm();
+      });
+    });
   }
 
   function collectSheetFormIntoData() {
@@ -6383,7 +6557,10 @@
         const name = (row.querySelector('.ts-ex-name') || {}).value || '';
         const sets = (row.querySelector('.ts-ex-sets') || {}).value || '';
         const reps = (row.querySelector('.ts-ex-reps') || {}).value || '';
-        if (name || sets || reps) exs.push({ name, sets, reps, rest: '', temp: '' });
+        const imageUrl = (row.getAttribute('data-image-url') || '').trim();
+        if (name || sets || reps || imageUrl) {
+          exs.push({ name, sets, reps, rest: '', temp: '', imageUrl: imageUrl || '' });
+        }
       });
       b.exercises = exs;
     });

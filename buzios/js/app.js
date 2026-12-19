@@ -868,26 +868,26 @@
     }
 
     if (deferredSiteInstall) {
-      if (body) body.textContent = 'Instale o Búzios no ecrã inicial para abrir mais rápido, como uma app.';
+      if (body) body.textContent = 'Instale o Búzios no ecrã inicial para abrir mais rápido, como uma app — sem loja de aplicações.';
       if (steps) steps.innerHTML = '<li>Toque em <strong>Instalar agora</strong> e confirme no diálogo do browser.</li>';
       if (confirmBtn) confirmBtn.hidden = false;
       return;
     }
 
     if (isIosDevice()) {
-      if (body) body.textContent = 'No iPhone ou iPad, use o Safari:';
+      if (body) body.textContent = 'Use o Búzios como uma app no telemóvel. Sem loja de aplicações — instala directamente a partir do browser.';
       if (steps) steps.innerHTML = [
-        '<li>Abra o site no <strong>Safari</strong>.</li>',
-        '<li>Toque em <strong>Partilhar</strong> (quadrado com seta).</li>',
-        '<li>Escolha <strong>Adicionar ao Ecrã Principal</strong>.</li>',
-        '<li>Confirme o nome <strong>Búzios</strong> e toque em Adicionar.</li>'
+        '<li><strong>iPhone / iPad (Safari)</strong> — abra este site no <strong>Safari</strong> (não no Chrome nem noutro browser).</li>',
+        '<li>Toque no botão <strong>Partilhar</strong> — o ícone do quadrado com a seta para cima (barra inferior no iPhone, ou superior no iPad).</li>',
+        '<li>Desça a lista de opções e toque em <strong>Adicionar ao Ecrã Principal</strong>.</li>',
+        '<li>Confirme em <strong>Adicionar</strong>. O ícone da app aparece no ecrã principal e abre em ecrã cheio.</li>'
       ].join('');
     } else {
-      if (body) body.textContent = 'Para instalar no telemóvel ou computador:';
+      if (body) body.textContent = 'Use o Búzios como uma app no telemóvel ou computador. Sem loja de aplicações — instala directamente a partir do browser.';
       if (steps) steps.innerHTML = [
-        '<li>Chrome / Edge: menu (⋮) → <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã inicial</strong>.</li>',
-        '<li>Android: menu → <strong>Instalar app</strong>.</li>',
-        '<li>É necessário HTTPS. Se a opção não aparecer, visite o site algumas vezes e tente de novo.</li>'
+        '<li><strong>Android (Chrome)</strong> — abra o site no Chrome → menu <strong>⋮</strong> → <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong> → confirmar.</li>',
+        '<li><strong>Computador (Chrome / Edge)</strong> — ícone de instalação na barra de endereço (à direita), ou Menu → <strong>Instalar Búzios</strong>.</li>',
+        '<li>Depois de instalada, a app actualiza sozinha quando publicamos alterações no site. Basta fechar e reabrir — não é preciso reinstalar.</li>'
       ].join('');
     }
     if (confirmBtn) confirmBtn.hidden = true;
@@ -957,10 +957,13 @@
   });
 
   // Expose for debugging / admin preview refresh
+  window.openSiteInstallModal = openSiteInstallModal;
+
   window.BuziosApp = {
     reload: loadCatalog,
     setLang,
     getProducts: () => products,
-    formatPrice
+    formatPrice,
+    openSiteInstallModal
   };
 })();

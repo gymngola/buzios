@@ -301,83 +301,110 @@
       (function () {
         var end = new Date('2026-12-31T23:59:59+01:00').getTime();
         var promoLive = Date.now() < end;
-        var promo = document.getElementById('promoDezembro');
-        var slides = Array.prototype.slice.call(document.querySelectorAll('#homeCtaTrack .home-cta-slide'));
-        var active = [];
-        slides.forEach(function (s) {
-          if (s.id === 'promoDezembro' && !promoLive) {
-            s.hidden = true;
-            s.setAttribute('hidden', '');
-            return;
+
+        function openInstallModal() {
+          if (typeof window.openSiteInstallModal === 'function') {
+            window.openSiteInstallModal();
+          } else {
+            var modal = document.getElementById('installSiteModal');
+            if (modal) {
+              modal.hidden = false;
+              modal.removeAttribute('hidden');
+            }
           }
-          s.hidden = false;
-          s.removeAttribute('hidden');
-          active.push(s);
-        });
-        if (!active.length) return;
-        var idx = 0;
-        var controls = document.getElementById('homeCtaControls');
-        var dotsWrap = document.getElementById('homeCtaDots');
-        var prevBtn = document.getElementById('homeCtaPrev');
-        var nextBtn = document.getElementById('homeCtaNext');
-        if (active.length > 1 && controls) {
-          controls.hidden = false;
-          controls.removeAttribute('hidden');
         }
-        function render() {
-          active.forEach(function (s, i) {
-            if (i === idx) s.classList.add('is-active');
-            else s.classList.remove('is-active');
+
+        function initHomeCtaCarousel(cfg) {
+          var track = document.getElementById(cfg.trackId);
+          if (!track) return;
+          var slides = Array.prototype.slice.call(track.querySelectorAll('.home-cta-slide'));
+          var active = [];
+          slides.forEach(function (s) {
+            if (s.getAttribute('data-slide') === 'promo' && !promoLive) {
+              s.hidden = true;
+              s.setAttribute('hidden', '');
+              return;
+            }
+            s.hidden = false;
+            s.removeAttribute('hidden');
+            active.push(s);
           });
+          if (!active.length) return;
+          var idx = 0;
+          var controls = document.getElementById(cfg.controlsId);
+          var dotsWrap = document.getElementById(cfg.dotsId);
+          var prevBtn = document.getElementById(cfg.prevId);
+          var nextBtn = document.getElementById(cfg.nextId);
+          if (active.length > 1 && controls) {
+            controls.hidden = false;
+            controls.removeAttribute('hidden');
+          }
+          function render() {
+            active.forEach(function (s, i) {
+              if (i === idx) s.classList.add('is-active');
+              else s.classList.remove('is-active');
+            });
+            if (dotsWrap) {
+              var dots = dotsWrap.querySelectorAll('button');
+              dots.forEach(function (d, i) {
+                d.classList.toggle('is-active', i === idx);
+                d.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+              });
+            }
+          }
           if (dotsWrap) {
-            var dots = dotsWrap.querySelectorAll('button');
-            dots.forEach(function (d, i) {
-              d.classList.toggle('is-active', i === idx);
-              d.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+            dotsWrap.innerHTML = '';
+            active.forEach(function (_, i) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.setAttribute('role', 'tab');
+              b.setAttribute('aria-label', 'Slide ' + (i + 1));
+              b.addEventListener('click', function () { idx = i; render(); });
+              dotsWrap.appendChild(b);
             });
           }
-        }
-        if (dotsWrap) {
-          dotsWrap.innerHTML = '';
-          active.forEach(function (_, i) {
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.setAttribute('role', 'tab');
-            b.setAttribute('aria-label', 'Slide ' + (i + 1));
-            b.addEventListener('click', function () { idx = i; render(); });
-            dotsWrap.appendChild(b);
+          if (prevBtn) prevBtn.addEventListener('click', function () {
+            idx = (idx - 1 + active.length) % active.length;
+            render();
           });
-        }
-        if (prevBtn) prevBtn.addEventListener('click', function () {
-          idx = (idx - 1 + active.length) % active.length;
-          render();
-        });
-        if (nextBtn) nextBtn.addEventListener('click', function () {
-          idx = (idx + 1) % active.length;
-          render();
-        });
-        render();
-        // optional soft auto-advance every 8s when >1 slide
-        if (active.length > 1) {
-          setInterval(function () {
-            if (document.hidden) return;
+          if (nextBtn) nextBtn.addEventListener('click', function () {
             idx = (idx + 1) % active.length;
             render();
-          }, 8000);
-        }
-        var installBtn = document.getElementById('homeCtaInstallBtn');
-        if (installBtn) {
-          installBtn.addEventListener('click', function () {
-            if (typeof window.openSiteInstallModal === 'function') {
-              window.openSiteInstallModal();
-            } else {
-              var modal = document.getElementById('installSiteModal');
-              if (modal) {
-                modal.hidden = false;
-                modal.removeAttribute('hidden');
-              }
-            }
           });
+          render();
+          if (active.length > 1) {
+            setInterval(function () {
+              if (document.hidden) return;
+              idx = (idx + 1) % active.length;
+              render();
+            }, 8000);
+          }
+          var installBtn = document.getElementById(cfg.installBtnId);
+          if (installBtn) installBtn.addEventListener('click', openInstallModal);
+        }
+
+        function bootCarousels() {
+          initHomeCtaCarousel({
+            trackId: 'homeCtaTrack',
+            controlsId: 'homeCtaControls',
+            dotsId: 'homeCtaDots',
+            prevId: 'homeCtaPrev',
+            nextId: 'homeCtaNext',
+            installBtnId: 'homeCtaInstallBtn'
+          });
+          initHomeCtaCarousel({
+            trackId: 'homeCtaTrackBottom',
+            controlsId: 'homeCtaControlsBottom',
+            dotsId: 'homeCtaDotsBottom',
+            prevId: 'homeCtaPrevBottom',
+            nextId: 'homeCtaNextBottom',
+            installBtnId: 'homeCtaInstallBtnBottom'
+          });
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', bootCarousels);
+        } else {
+          bootCarousels();
         }
       })();
     </script>
@@ -849,6 +876,107 @@
         <div class="gym-explore-footer reveal">
           <a href="natacao.html" class="btn btn-outline">Página completa da natação</a>
         </div>
+      </div>
+    </section>
+
+    <!-- CTA carousel (bottom) — same slides as top -->
+    <section class="home-cta-carousel home-cta-carousel--bottom" id="homeCtaCarouselBottom" aria-label="Destaques">
+      <div class="home-cta-track" id="homeCtaTrackBottom">
+        <article class="home-cta-slide promo-dezembro is-active" data-slide="promo" hidden>
+          <img class="promo-dezembro-bg" src="images/promo-dezembro-natacao.jpg" alt="Piscina Búzios Health Club" width="1400" height="1050" loading="lazy">
+          <div class="promo-dezembro-overlay" aria-hidden="true"></div>
+          <div class="container home-cta-inner">
+            <span class="promo-dezembro-badge">Promoção de Dezembro</span>
+            <h2 class="promo-dezembro-title">Aulas de Natação<br>5× por semana</h2>
+            <p class="promo-dezembro-sub">Segunda a Sexta · Horário 18:50 – 19:50</p>
+            <div class="promo-dezembro-price">45.000 Kz <small>/ mês</small></div>
+            <p class="promo-dezembro-meta">
+              <span>Inscrição: 10.500 Kz</span>
+              <span>·</span>
+              <span>Válido até 31 de Dezembro</span>
+            </p>
+            <div class="promo-dezembro-actions">
+              <a href="inscricao.html?promo=dezembro-natacao" class="btn btn-accent">Inscrever-me nesta promoção</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="home-cta-slide home-cta-slide--member" data-slide="conta" hidden>
+          <div class="home-cta-slide-bg home-cta-slide-bg--member" aria-hidden="true"></div>
+          <div class="container home-cta-inner home-cta-inner--member">
+            <div class="home-cta-copy">
+              <span class="home-cta-badge">Área do membro</span>
+              <h2 class="home-cta-title">Já é cliente?</h2>
+              <p class="home-cta-sub">Crie a sua conta com o email da inscrição e veja o plano e os treinos no telemóvel ou computador.</p>
+              <div class="home-cta-actions">
+                <a href="conta.html" class="btn btn-accent">Criar conta / Entrar</a>
+              </div>
+            </div>
+            <div class="home-cta-mockup">
+              <picture>
+                <source type="image/webp" srcset="images/cta-area-membro.webp">
+                <img
+                  src="images/cta-area-membro.jpg"
+                  alt="Pré-visualização da área do membro Búzios — plano e treinos"
+                  width="1200"
+                  height="675"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </picture>
+            </div>
+          </div>
+        </article>
+
+        <article class="home-cta-slide home-cta-slide--install" data-slide="install" hidden>
+          <div class="home-cta-slide-bg home-cta-slide-bg--install" aria-hidden="true"></div>
+          <div class="container home-cta-inner home-cta-inner--member">
+            <div class="home-cta-copy">
+              <span class="home-cta-badge">App Búzios</span>
+              <h2 class="home-cta-title">Instalar a app Búzios</h2>
+              <p class="home-cta-sub">Abra o site como aplicação no telemóvel ou computador — sem App Store nem Play Store.</p>
+              <div class="home-cta-actions">
+                <button type="button" class="btn btn-accent" id="homeCtaInstallBtnBottom">Ver como instalar</button>
+              </div>
+            </div>
+            <div class="home-cta-mockup" aria-hidden="true">
+              <div class="phone-mockup-install">
+                <svg class="phone-mockup-svg" viewBox="0 0 280 520" xmlns="http://www.w3.org/2000/svg" role="img">
+                  <rect x="8" y="8" width="264" height="504" rx="36" fill="#1a1a1a"/>
+                  <rect x="14" y="14" width="252" height="492" rx="30" fill="#0d0d0d"/>
+                  <rect x="22" y="28" width="236" height="464" rx="22" fill="#f5f5f7"/>
+                  <rect x="22" y="28" width="236" height="28" fill="#f5f5f7"/>
+                  <text x="40" y="47" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#1c1c1e">9:41</text>
+                  <circle cx="210" cy="42" r="4" fill="#1c1c1e"/>
+                  <circle cx="222" cy="42" r="4" fill="#1c1c1e"/>
+                  <circle cx="234" cy="42" r="4" fill="#1c1c1e"/>
+                  <rect x="36" y="62" width="208" height="28" rx="14" fill="#e5e5ea"/>
+                  <text x="140" y="81" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#636366">buzioshealthclub.com</text>
+                  <rect x="22" y="100" width="236" height="48" fill="#1c1917"/>
+                  <circle cx="52" cy="124" r="12" fill="#c45c26"/>
+                  <text x="52" y="128" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#fff">B</text>
+                  <text x="72" y="129" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#fff">Búzios</text>
+                  <rect x="36" y="164" width="208" height="12" rx="4" fill="#e8e8ed"/>
+                  <rect x="36" y="186" width="160" height="10" rx="4" fill="#e8e8ed"/>
+                  <rect x="36" y="210" width="180" height="10" rx="4" fill="#e8e8ed"/>
+                  <rect x="22" y="300" width="236" height="192" rx="18" fill="#ffffff"/>
+                  <text x="140" y="328" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1c1c1e">Partilhar</text>
+                  <circle cx="70" cy="368" r="18" fill="#e5e5ea"/>
+                  <circle cx="140" cy="368" r="18" fill="#e5e5ea"/>
+                  <circle cx="210" cy="368" r="18" fill="#e5e5ea"/>
+                  <rect x="40" y="412" width="200" height="44" rx="12" fill="#c45c26"/>
+                  <text x="140" y="439" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#fff">+ Adicionar ao Ecrã Principal</text>
+                  <rect x="100" y="478" width="80" height="5" rx="2.5" fill="#c7c7cc"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="home-cta-controls" id="homeCtaControlsBottom" hidden>
+        <button type="button" class="home-cta-prev" id="homeCtaPrevBottom" aria-label="Slide anterior">‹</button>
+        <div class="home-cta-dots" id="homeCtaDotsBottom" role="tablist" aria-label="Slides"></div>
+        <button type="button" class="home-cta-next" id="homeCtaNextBottom" aria-label="Slide seguinte">›</button>
       </div>
     </section>
 

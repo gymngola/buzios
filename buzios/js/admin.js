@@ -6302,6 +6302,22 @@
       (rounded > 0 ? ' is-up' : rounded < 0 ? ' is-down' : ' is-flat');
   }
 
+  /** Compact axis labels so Y-scale stays readable (tooltips still use full formatKzLabel). */
+  function formatKzAxis(n) {
+    const v = Number(n) || 0;
+    if (v >= 1000000) {
+      const m = v / 1000000;
+      const s = (m >= 10 ? m.toFixed(0) : m.toFixed(1)).replace('.', ',');
+      return s + ' M';
+    }
+    if (v >= 1000) {
+      const k = v / 1000;
+      const s = (k >= 100 ? k.toFixed(0) : k.toFixed(k >= 10 ? 0 : 1)).replace('.', ',');
+      return s + ' mil';
+    }
+    return String(Math.round(v));
+  }
+
   function renderReceitasChart(series) {
     const host = $('#receitasChart');
     const empty = $('#receitasChartEmpty');
@@ -6313,24 +6329,26 @@
       return;
     }
     const max = Math.max.apply(null, series.map(s => s.value)) || 1;
-    const w = Math.max(360, series.length * 32);
-    const h = 200;
-    const padL = 52;
-    const padR = 12;
-    const padT = 16;
+    const maxLabel = formatKzAxis(max);
+    const midLabel = formatKzAxis(max / 2);
+    // ~6.2px per char at font-size 9 + gap before axis line
+    const longest = Math.max(maxLabel.length, midLabel.length, 1);
+    const padL = Math.max(56, Math.ceil(longest * 6.2) + 14);
+    const padR = 14;
+    const padT = 18;
     const padB = 36;
+    const w = Math.max(360, padL + padR + series.length * 32);
+    const h = 200;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
     const gap = 5;
     const barW = Math.max(8, (innerW / series.length) - gap);
-    const maxLabel = formatKzLabel(max);
-    const midLabel = formatKzLabel(max / 2);
     const axis =
-      '<text x="' + (padL - 6) + '" y="' + (padT + 4) + '" text-anchor="end" font-size="9" fill="#6b7c86">' +
+      '<text x="' + (padL - 8) + '" y="' + (padT + 4) + '" text-anchor="end" font-size="9" fill="#6b7c86">' +
       escapeHtml(maxLabel) + '</text>' +
-      '<text x="' + (padL - 6) + '" y="' + (padT + innerH / 2 + 3) + '" text-anchor="end" font-size="9" fill="#6b7c86">' +
+      '<text x="' + (padL - 8) + '" y="' + (padT + innerH / 2 + 3) + '" text-anchor="end" font-size="9" fill="#6b7c86">' +
       escapeHtml(midLabel) + '</text>' +
-      '<text x="' + (padL - 6) + '" y="' + (padT + innerH + 3) + '" text-anchor="end" font-size="9" fill="#6b7c86">0</text>' +
+      '<text x="' + (padL - 8) + '" y="' + (padT + innerH + 3) + '" text-anchor="end" font-size="9" fill="#6b7c86">0</text>' +
       '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + innerH) + '" stroke="#e2e8eb" stroke-width="1"/>' +
       '<line x1="' + padL + '" y1="' + (padT + innerH) + '" x2="' + (w - padR) + '" y2="' + (padT + innerH) + '" stroke="#e2e8eb" stroke-width="1"/>';
     const bars = series.map((s, i) => {

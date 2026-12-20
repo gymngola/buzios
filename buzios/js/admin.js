@@ -6044,6 +6044,12 @@
   let receitasAreaFilter = 'all'; // all | ginasio | natacao
   let _receitasLastAgg = null;
   let _receitasLastSeries = null;
+  // Lista de pagamentos (independent of chart period)
+  let receitasListPeriod = 'month'; // week | month | year
+  let receitasListSearch = '';
+  let receitasListVisible = 50;
+  const RECEITAS_LIST_PAGE = 50;
+  let _receitasLastListRows = null; // filtered + sorted for export / load-more
 
   function receitasTodayISO() {
     const d = new Date();
@@ -6150,9 +6156,14 @@
         out.push({
           amount: amount,
           day: day,
+          at: at,
           area: area,
           planLabel: normalizeReceitasPlanLabel(rawPlan),
-          method: p.method || ''
+          method: p.method || '',
+          note: (p.note || p.notes || '').trim(),
+          clientId: c.id || null,
+          clientName: (c.name || '').trim() || '—',
+          clientPhone: (c.phone || '').trim()
         });
       });
     });
@@ -6389,6 +6400,123 @@
       rows + '</tbody></table>';
   }
 
+  const RECEITAS_METHOD_LABEL = { cash: 'Numerário', transfer: 'Transferência', multicaixa: 'Multicaixa', other: 'Outro' };
+
+  function receitasListMethodLabel(method) {
+    if (!method) return '—';
+    return RECEITAS_METHOD_LABEL[method] || method;
+  }
+
+  /** Inclusive day range for lista period (calendar week / month / year). */
+  function receitasListDayRange(period) {
+    const today = receitasTodayISO();
+    if (period === 'week') {
+      return { from: receitasWeekStartISO(today), to: today };
+    }
+    if (period === 'year') {
+      const y = today.slice(0, 4);
+      return { from: y + '-01-01', to: today };
+    }
+    // month (default)
+    const mk = today.slice(0, 7);
+    return { from: mk + '-01', to: today };
+  }
+
+  function buildReceitasListRows(clients, areaFilter, listPeriod, searchQ) {
+    const range = receitasListDayRange(listPeriod || 'month');
+    let rows = flattenClientPayments(clients, areaFilter).filter(r => r.day >= range.from && r.day <= range.to);
+    rows.sort((a, b) => {
+      const ca = String(b.at || b.day).localeCompare(String(a.at || a.day));
+      if (ca !== 0) return ca;
+      return String(b.clientName || '').localeCompare(String(a.clientName || ''), 'pt');
+    });
+    const q = String(searchQ || '').trim().toLowerCase();
+    if (q) {
+      rows = rows.filter(r => {
+        const amountStr = String(Math.round(r.amount));
+        const method = receitasListMethodLabel(r.method).toLowerCase();
+        const hay = [
+          r.clientName, r.clientPhone, r.planLabel, r.note, method, amountStr, r.day
+        ].join(' ').toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+    }
+    return rows;
+  }
+
+  function renderReceitasPaymentList() {
+    const host = $('#receitasListHost');
+    const countEl = $('#receitasListCount');
+    const moreWrap = $('#receitasListMoreWrap');
+    const moreBtn = $('#receitasListMoreBtn');
+    if (!host) return;
+
+    $$('.receitas-list-period-btn').forEach(btn => {
+      const on = btn.getAttribute('data-receitas-list-period') === receitasListPeriod;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    const rows = buildReceitasListRows(store.clients || [], receitasAreaFilter, receitasListPeriod, receitasListSearch);
+    _receitasLastListRows = rows;
+    const total = rows.length;
+    const visible = Math.min(receitasListVisible, total);
+    const slice = rows.slice(0, visible);
+
+    if (countEl) {
+      if (!total) countEl.textContent = '0 pagamentos';
+      else countEl.textContent = 'A mostrar ' + visible + ' de ' + total + ' pagamento' + (total === 1 ? '' : 's');
+    }
+
+    if (!total) {
+      host.innerHTML = '<p class="receitas-empty" style="margin:0.75rem 0">Nenhum pagamento neste período.</p>';
+      if (moreWrap) moreWrap.hidden = true;
+      return;
+    }
+
+    const body = slice.map(r => {
+      const when = formatDatePT(r.day) || r.day;
+      const method = receitasListMethodLabel(r.method);
+      const cid = r.clientId ? String(r.clientId) : '';
+      const clickable = cid ? ' class="receitas-list-row is-clickable" tabindex="0" data-client-id="' + escapeHtml(cid) + '"' : ' class="receitas-list-row"';
+      return '<tr' + clickable + '>' +
+        '<td class="receitas-list-date">' + escapeHtml(when) + '</td>' +
+        '<td class="receitas-list-client">' + escapeHtml(r.clientName) +
+        (r.clientPhone ? '<span class="receitas-list-phone">' + escapeHtml(r.clientPhone) + '</span>' : '') +
+        '</td>' +
+        '<td>' + escapeHtml(r.planLabel) + '</td>' +
+        '<td class="num">' + escapeHtml(formatKzLabel(r.amount)) + '</td>' +
+        '<td>' + escapeHtml(method) + '</td>' +
+        '</tr>';
+    }).join('');
+
+    host.innerHTML =
+      '<table class="receitas-table receitas-list-table">' +
+      '<thead><tr>' +
+      '<th>Data</th><th>Cliente</th><th>Plano</th><th class="num">Valor</th><th>Método</th>' +
+      '</tr></thead><tbody>' + body + '</tbody></table>';
+
+    if (moreWrap && moreBtn) {
+      if (visible < total) {
+        moreWrap.hidden = false;
+        moreBtn.textContent = 'Carregar mais (' + (total - visible) + ' restantes)';
+      } else {
+        moreWrap.hidden = true;
+      }
+    }
+  }
+
+  function openClientFromReceitasList(clientId) {
+    if (!clientId) return;
+    const exists = (store.clients || []).some(c => String(c.id) === String(clientId));
+    if (!exists) {
+      toast('Cliente não encontrado');
+      return;
+    }
+    openClientModal(clientId);
+    setClientTab('pagamento');
+  }
+
   function renderReceitasPanel() {
     const panel = $('#panel-receitas');
     if (!panel) return;
@@ -6439,16 +6567,20 @@
 
     renderReceitasBreakdownTable($('#receitasByArea'), agg.byArea, receitasAreaDisplayLabel);
     renderReceitasBreakdownTable($('#receitasByPlan'), agg.byPlan, null);
+    renderReceitasPaymentList();
   }
 
   function exportReceitasCsv() {
     const agg = _receitasLastAgg || aggregateReceitas(store.clients || [], receitasAreaFilter);
     const series = _receitasLastSeries || receitasSeriesForPeriod(agg, receitasPeriod);
+    const listRows = _receitasLastListRows || buildReceitasListRows(store.clients || [], receitasAreaFilter, receitasListPeriod, receitasListSearch);
     const lines = [];
     const periodLabel = { day: 'Dia', week: 'Semana', month: 'Mes', year: 'Ano' }[receitasPeriod] || receitasPeriod;
+    const listPeriodLabel = { week: 'Semana', month: 'Mes', year: 'Ano' }[receitasListPeriod] || receitasListPeriod;
     const areaLabel = { all: 'Todos', ginasio: 'Ginasio', natacao: 'Natacao' }[receitasAreaFilter] || receitasAreaFilter;
     lines.push('Receitas Buzios');
-    lines.push('Periodo;' + periodLabel);
+    lines.push('Periodo grafico;' + periodLabel);
+    lines.push('Periodo lista;' + listPeriodLabel);
     lines.push('Filtro area;' + areaLabel);
     lines.push('Exportado em;' + receitasTodayISO());
     lines.push('');
@@ -6478,6 +6610,25 @@
     Object.keys(agg.byPlan).sort((a, b) => agg.byPlan[b].amount - agg.byPlan[a].amount).forEach(k => {
       lines.push(k + ';' + Math.round(agg.byPlan[k].amount) + ';' + agg.byPlan[k].count);
     });
+    lines.push('');
+    lines.push('Pagamentos (lista ' + listPeriodLabel + ')');
+    lines.push('Data;Cliente;Telefone;Plano;Valor Kz;Metodo;Nota');
+    listRows.forEach(r => {
+      const method = receitasListMethodLabel(r.method);
+      const note = String(r.note || '').replace(/;/g, ',').replace(/\n/g, ' ');
+      const name = String(r.clientName || '').replace(/;/g, ',');
+      const phone = String(r.clientPhone || '').replace(/;/g, ',');
+      const plan = String(r.planLabel || '').replace(/;/g, ',');
+      lines.push([
+        r.day,
+        name,
+        phone,
+        plan,
+        Math.round(r.amount),
+        method,
+        note
+      ].join(';'));
+    });
     const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -6502,9 +6653,54 @@
     btn.addEventListener('click', () => {
       const a = btn.getAttribute('data-receitas-area');
       if (!a) return;
-      if (a !== receitasAreaFilter) receitasAreaFilter = a;
+      if (a !== receitasAreaFilter) {
+        receitasAreaFilter = a;
+        receitasListVisible = RECEITAS_LIST_PAGE;
+      }
       renderReceitasPanel();
     });
+  });
+
+  $$('.receitas-list-period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = btn.getAttribute('data-receitas-list-period');
+      if (!p) return;
+      if (p !== receitasListPeriod) {
+        receitasListPeriod = p;
+        receitasListVisible = RECEITAS_LIST_PAGE;
+      }
+      renderReceitasPaymentList();
+    });
+  });
+
+  let _receitasListSearchTimer = null;
+  $('#receitasListSearch')?.addEventListener('input', () => {
+    const el = $('#receitasListSearch');
+    const next = el ? el.value : '';
+    if (_receitasListSearchTimer) clearTimeout(_receitasListSearchTimer);
+    _receitasListSearchTimer = setTimeout(() => {
+      receitasListSearch = next;
+      receitasListVisible = RECEITAS_LIST_PAGE;
+      renderReceitasPaymentList();
+    }, 180);
+  });
+
+  $('#receitasListMoreBtn')?.addEventListener('click', () => {
+    receitasListVisible += RECEITAS_LIST_PAGE;
+    renderReceitasPaymentList();
+  });
+
+  $('#receitasListHost')?.addEventListener('click', (e) => {
+    const row = e.target && e.target.closest && e.target.closest('tr[data-client-id]');
+    if (!row) return;
+    openClientFromReceitasList(row.getAttribute('data-client-id'));
+  });
+  $('#receitasListHost')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target && e.target.closest && e.target.closest('tr[data-client-id]');
+    if (!row) return;
+    e.preventDefault();
+    openClientFromReceitasList(row.getAttribute('data-client-id'));
   });
 
   $('#receitasExportBtn')?.addEventListener('click', () => {

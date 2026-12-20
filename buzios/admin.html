@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261220c">
+  <link rel="stylesheet" href="css/admin.css?v=20261220d">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -322,6 +322,26 @@
             <div id="receitasByPlan" class="receitas-table-wrap"></div>
           </div>
         </div>
+
+        <!-- Lista de pagamentos (detail under breakdowns) -->
+        <section class="receitas-list-section" aria-label="Lista de pagamentos">
+          <div class="receitas-list-head">
+            <h3 class="receitas-breakdown-title" style="margin:0">Lista de pagamentos</h3>
+            <div class="receitas-list-period-bar" role="tablist" aria-label="Período da lista">
+              <button type="button" class="receitas-list-period-btn" data-receitas-list-period="week" role="tab" aria-selected="false">Semana</button>
+              <button type="button" class="receitas-list-period-btn active" data-receitas-list-period="month" role="tab" aria-selected="true">Mês</button>
+              <button type="button" class="receitas-list-period-btn" data-receitas-list-period="year" role="tab" aria-selected="false">Ano</button>
+            </div>
+          </div>
+          <div class="receitas-list-toolbar">
+            <input type="search" id="receitasListSearch" class="receitas-list-search" placeholder="Pesquisar nome, telefone, plano, valor…" aria-label="Pesquisar pagamentos" autocomplete="off">
+            <span id="receitasListCount" class="receitas-list-count" aria-live="polite"></span>
+          </div>
+          <div id="receitasListHost" class="receitas-list-table-wrap"></div>
+          <div id="receitasListMoreWrap" class="receitas-list-more-wrap" hidden>
+            <button type="button" id="receitasListMoreBtn" class="btn-ghost">Carregar mais</button>
+          </div>
+        </section>
       </div>
 
       <!-- Trainings / attendance -->
@@ -1017,7 +1037,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261220c"></script>
+  <script src="js/admin.js?v=20261220d"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

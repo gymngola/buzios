@@ -3757,6 +3757,12 @@ button.client-doc-thumb {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.receitas-list-table .receitas-list-member {
+  font-weight: 500;
+  color: var(--admin-muted, #6b7c86);
+  font-size: 0.82rem;
+  margin-right: 0.15rem;
+}
 .receitas-list-table .receitas-list-phone {
   display: block;
   font-size: 0.72rem;

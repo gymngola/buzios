@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261220d">
+  <link rel="stylesheet" href="css/admin.css?v=20261220f">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -334,7 +334,7 @@
             </div>
           </div>
           <div class="receitas-list-toolbar">
-            <input type="search" id="receitasListSearch" class="receitas-list-search" placeholder="Pesquisar nome, telefone, plano, valor…" aria-label="Pesquisar pagamentos" autocomplete="off">
+            <input type="search" id="receitasListSearch" class="receitas-list-search" placeholder="Pesquisar nome, nº sócio, telefone, plano…" aria-label="Pesquisar pagamentos" autocomplete="off">
             <span id="receitasListCount" class="receitas-list-count" aria-live="polite"></span>
           </div>
           <div id="receitasListHost" class="receitas-list-table-wrap"></div>
@@ -505,7 +505,7 @@
           <span class="nav-label">Contas</span>
         </button>
         <button type="button" data-panel="receitas" title="Receitas">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3v18"/><path d="M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/></svg>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
           <span class="nav-label">Receitas</span>
         </button>
         <button type="button" data-panel="trainings" title="Treinos">
@@ -1037,7 +1037,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261220d"></script>
+  <script src="js/admin.js?v=20261220f"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

@@ -6163,7 +6163,8 @@
           note: (p.note || p.notes || '').trim(),
           clientId: c.id || null,
           clientName: (c.name || '').trim() || '—',
-          clientPhone: (c.phone || '').trim()
+          clientPhone: (c.phone || '').trim(),
+          memberNumber: c.memberNumber != null && c.memberNumber !== '' ? String(c.memberNumber) : ''
         });
       });
     });
@@ -6422,6 +6423,14 @@
     return { from: mk + '-01', to: today };
   }
 
+  /** Strip accents/diacritics for accent-insensitive search (joao ≡ joão). */
+  function receitasFold(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
   function buildReceitasListRows(clients, areaFilter, listPeriod, searchQ) {
     const range = receitasListDayRange(listPeriod || 'month');
     let rows = flattenClientPayments(clients, areaFilter).filter(r => r.day >= range.from && r.day <= range.to);
@@ -6430,14 +6439,17 @@
       if (ca !== 0) return ca;
       return String(b.clientName || '').localeCompare(String(a.clientName || ''), 'pt');
     });
-    const q = String(searchQ || '').trim().toLowerCase();
+    const qRaw = String(searchQ || '').trim();
+    const q = receitasFold(qRaw);
     if (q) {
       rows = rows.filter(r => {
+        // Exact membership number match (staff often type only the number)
+        if (r.memberNumber && (r.memberNumber === qRaw || receitasFold(r.memberNumber) === q)) return true;
         const amountStr = String(Math.round(r.amount));
-        const method = receitasListMethodLabel(r.method).toLowerCase();
-        const hay = [
-          r.clientName, r.clientPhone, r.planLabel, r.note, method, amountStr, r.day
-        ].join(' ').toLowerCase();
+        const method = receitasListMethodLabel(r.method);
+        const hay = receitasFold([
+          r.clientName, r.clientPhone, r.memberNumber, r.planLabel, r.note, method, amountStr, r.day
+        ].join(' '));
         return hay.indexOf(q) !== -1;
       });
     }
@@ -6479,11 +6491,15 @@
       const method = receitasListMethodLabel(r.method);
       const cid = r.clientId ? String(r.clientId) : '';
       const clickable = cid ? ' class="receitas-list-row is-clickable" tabindex="0" data-client-id="' + escapeHtml(cid) + '"' : ' class="receitas-list-row"';
+      const numBit = r.memberNumber
+        ? '<span class="receitas-list-member">Nº ' + escapeHtml(r.memberNumber) + '</span> '
+        : '';
+      const phoneBit = r.clientPhone
+        ? '<span class="receitas-list-phone">' + escapeHtml(r.clientPhone) + '</span>'
+        : '';
       return '<tr' + clickable + '>' +
         '<td class="receitas-list-date">' + escapeHtml(when) + '</td>' +
-        '<td class="receitas-list-client">' + escapeHtml(r.clientName) +
-        (r.clientPhone ? '<span class="receitas-list-phone">' + escapeHtml(r.clientPhone) + '</span>' : '') +
-        '</td>' +
+        '<td class="receitas-list-client">' + numBit + escapeHtml(r.clientName) + phoneBit + '</td>' +
         '<td>' + escapeHtml(r.planLabel) + '</td>' +
         '<td class="num">' + escapeHtml(formatKzLabel(r.amount)) + '</td>' +
         '<td>' + escapeHtml(method) + '</td>' +
@@ -6612,15 +6628,17 @@
     });
     lines.push('');
     lines.push('Pagamentos (lista ' + listPeriodLabel + ')');
-    lines.push('Data;Cliente;Telefone;Plano;Valor Kz;Metodo;Nota');
+    lines.push('Data;Nº sócio;Cliente;Telefone;Plano;Valor Kz;Metodo;Nota');
     listRows.forEach(r => {
       const method = receitasListMethodLabel(r.method);
       const note = String(r.note || '').replace(/;/g, ',').replace(/\n/g, ' ');
       const name = String(r.clientName || '').replace(/;/g, ',');
       const phone = String(r.clientPhone || '').replace(/;/g, ',');
       const plan = String(r.planLabel || '').replace(/;/g, ',');
+      const member = String(r.memberNumber || '').replace(/;/g, ',');
       lines.push([
         r.day,
+        member,
         name,
         phone,
         plan,

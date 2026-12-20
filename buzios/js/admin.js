@@ -6041,6 +6041,9 @@
 
   // —— Receitas (revenue from registered payments) ——
   let receitasPeriod = 'month'; // day | week | month | year
+  let receitasAreaFilter = 'all'; // all | ginasio | natacao
+  let _receitasLastAgg = null;
+  let _receitasLastSeries = null;
 
   function receitasTodayISO() {
     const d = new Date();
@@ -6073,23 +6076,82 @@
     return y + '-' + m + '-' + d;
   }
 
-  function flattenClientPayments(clients) {
+  function receitasPrevMonthKey(monthKey) {
+    const parts = String(monthKey).split('-').map(Number);
+    let y = parts[0];
+    let m = parts[1] - 1;
+    if (m < 1) { m = 12; y -= 1; }
+    return y + '-' + String(m).padStart(2, '0');
+  }
+
+  /** Valid calendar day YYYY-MM-DD with year in [2000, current+1]. */
+  function receitasValidDay(day) {
+    if (!day || day.length < 10) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+    const y = Number(day.slice(0, 4));
+    const mo = Number(day.slice(5, 7));
+    const d = Number(day.slice(8, 10));
+    if (!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(d)) return false;
+    const maxY = new Date().getFullYear() + 1;
+    if (y < 2000 || y > maxY) return false;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+    return true;
+  }
+
+  /** Display-only plan label normalisation (does not rewrite stored data). */
+  function normalizeReceitasPlanLabel(raw) {
+    const s = String(raw || '').trim();
+    if (!s || s === 'Sem plano') return 'Sem plano';
+    const n = s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+    // Strip common prefixes: P. / Plano / Pacote
+    const core = n
+      .replace(/^(p\.|plano|pacote)\s*/i, '')
+      .trim();
+    if (/^bronze\b/.test(core) || core === 'bronze') return 'Bronze';
+    if (/^prata\b/.test(core) || core === 'prata') return 'Prata';
+    if (/^platina\b/.test(core) || core === 'platina') return 'Platina';
+    if (/personalizado/.test(core)) return 'Personalizado';
+    // Keep original casing for everything else (swim schedules, etc.)
+    return s;
+  }
+
+  function receitasAreaMatchesFilter(area, filter) {
+    if (!filter || filter === 'all') return true;
+    const a = area || 'outro';
+    if (filter === 'ginasio') return a === 'ginasio' || a === 'ambos';
+    if (filter === 'natacao') return a === 'natacao' || a === 'ambos';
+    return true;
+  }
+
+  function receitasAreaDisplayLabel(areaKey) {
+    if (!areaKey || areaKey === 'outro') return 'Sem área';
+    return formatAreaLabel(areaKey) || 'Sem área';
+  }
+
+  function flattenClientPayments(clients, areaFilter) {
     const out = [];
+    const filter = areaFilter || 'all';
     (clients || []).forEach(c => {
+      const area = c.area || 'outro';
+      if (!receitasAreaMatchesFilter(area, filter)) return;
       const list = Array.isArray(c.payments) ? c.payments : [];
       list.forEach(p => {
         const at = paymentAt(p);
         const day = at ? String(at).slice(0, 10) : '';
-        if (!day || day.length < 10) return;
+        if (!receitasValidDay(day)) return;
         const amount = Number(p.amount);
         if (!Number.isFinite(amount) || amount === 0) return;
-        const area = c.area || 'outro';
-        const planLabel = (p.planName || c.planName || c.planId || '').trim() || 'Sem plano';
+        const rawPlan = (p.planName || c.planName || c.planId || '').trim() || 'Sem plano';
         out.push({
           amount: amount,
           day: day,
           area: area,
-          planLabel: planLabel,
+          planLabel: normalizeReceitasPlanLabel(rawPlan),
           method: p.method || ''
         });
       });
@@ -6097,15 +6159,23 @@
     return out;
   }
 
-  function aggregateReceitas(clients) {
-    const rows = flattenClientPayments(clients);
+  function aggregateReceitas(clients, areaFilter) {
+    const rows = flattenClientPayments(clients, areaFilter);
     const today = receitasTodayISO();
     const weekStart = receitasWeekStartISO(today);
     const monthKey = today.slice(0, 7);
+    const prevMonthKey = receitasPrevMonthKey(monthKey);
     const yearKey = today.slice(0, 4);
+    const prevYearKey = String(Number(yearKey) - 1);
 
-    const sum = { today: 0, week: 0, month: 0, year: 0, all: 0 };
-    const count = { today: 0, week: 0, month: 0, year: 0, all: 0 };
+    const sum = {
+      today: 0, week: 0, month: 0, year: 0, all: 0,
+      prevMonth: 0, prevYear: 0
+    };
+    const count = {
+      today: 0, week: 0, month: 0, year: 0, all: 0,
+      prevMonth: 0, prevYear: 0
+    };
     const byDay = Object.create(null);
     const byWeek = Object.create(null);
     const byMonth = Object.create(null);
@@ -6127,7 +6197,9 @@
       if (r.day === today) { sum.today += r.amount; count.today += 1; }
       if (r.day >= weekStart && r.day <= today) { sum.week += r.amount; count.week += 1; }
       if (mk === monthKey) { sum.month += r.amount; count.month += 1; }
+      if (mk === prevMonthKey) { sum.prevMonth += r.amount; count.prevMonth += 1; }
       if (yk === yearKey) { sum.year += r.amount; count.year += 1; }
+      if (yk === prevYearKey) { sum.prevYear += r.amount; count.prevYear += 1; }
 
       const areaKey = r.area || 'outro';
       if (!byArea[areaKey]) byArea[areaKey] = { amount: 0, count: 0 };
@@ -6140,7 +6212,10 @@
       byPlan[planKey].count += 1;
     });
 
-    return { sum, count, byDay, byWeek, byMonth, byYear, byArea, byPlan, totalRows: rows.length };
+    return {
+      sum, count, byDay, byWeek, byMonth, byYear, byArea, byPlan,
+      totalRows: rows.length, monthKey, prevMonthKey, yearKey, prevYearKey
+    };
   }
 
   function receitasSeriesForPeriod(agg, period) {
@@ -6183,7 +6258,7 @@
         });
       });
     } else {
-      const years = Object.keys(agg.byYear).sort();
+      const years = Object.keys(agg.byYear).filter(y => receitasValidDay(y + '-01-01')).sort();
       if (!years.length) {
         series.push({ key: today.slice(0, 4), label: today.slice(0, 4), value: 0 });
       } else {
@@ -6193,6 +6268,38 @@
       }
     }
     return series;
+  }
+
+  function receitasPeriodSubtitle(period, seriesTotal) {
+    const totalBit = formatKzLabel(seriesTotal);
+    if (period === 'day') return 'Últimos 30 dias · total ' + totalBit;
+    if (period === 'week') return 'Últimas 12 semanas · total ' + totalBit;
+    if (period === 'month') return 'Últimos 12 meses · total ' + totalBit;
+    return 'Por ano · total ' + totalBit;
+  }
+
+  function receitasDeltaPct(current, previous) {
+    if (!Number.isFinite(previous) || previous <= 0) return null;
+    if (!Number.isFinite(current)) return null;
+    return ((current - previous) / previous) * 100;
+  }
+
+  function setReceitasDelta(elId, current, previous, priorLabel) {
+    const el = $('#' + elId);
+    if (!el) return;
+    const pct = receitasDeltaPct(current, previous);
+    if (pct == null) {
+      el.hidden = true;
+      el.textContent = '';
+      el.className = 'receitas-card-delta';
+      return;
+    }
+    const rounded = Math.round(pct);
+    const sign = rounded > 0 ? '+' : '';
+    el.hidden = false;
+    el.textContent = sign + rounded + '% vs ' + priorLabel;
+    el.className = 'receitas-card-delta' +
+      (rounded > 0 ? ' is-up' : rounded < 0 ? ' is-down' : ' is-flat');
   }
 
   function renderReceitasChart(series) {
@@ -6206,16 +6313,26 @@
       return;
     }
     const max = Math.max.apply(null, series.map(s => s.value)) || 1;
-    const w = Math.max(320, series.length * 28);
-    const h = 180;
-    const padL = 8;
-    const padR = 8;
-    const padT = 12;
+    const w = Math.max(360, series.length * 32);
+    const h = 200;
+    const padL = 52;
+    const padR = 12;
+    const padT = 16;
     const padB = 36;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
-    const gap = 4;
-    const barW = Math.max(6, (innerW / series.length) - gap);
+    const gap = 5;
+    const barW = Math.max(8, (innerW / series.length) - gap);
+    const maxLabel = formatKzLabel(max);
+    const midLabel = formatKzLabel(max / 2);
+    const axis =
+      '<text x="' + (padL - 6) + '" y="' + (padT + 4) + '" text-anchor="end" font-size="9" fill="#6b7c86">' +
+      escapeHtml(maxLabel) + '</text>' +
+      '<text x="' + (padL - 6) + '" y="' + (padT + innerH / 2 + 3) + '" text-anchor="end" font-size="9" fill="#6b7c86">' +
+      escapeHtml(midLabel) + '</text>' +
+      '<text x="' + (padL - 6) + '" y="' + (padT + innerH + 3) + '" text-anchor="end" font-size="9" fill="#6b7c86">0</text>' +
+      '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + innerH) + '" stroke="#e2e8eb" stroke-width="1"/>' +
+      '<line x1="' + padL + '" y1="' + (padT + innerH) + '" x2="' + (w - padR) + '" y2="' + (padT + innerH) + '" stroke="#e2e8eb" stroke-width="1"/>';
     const bars = series.map((s, i) => {
       const bh = Math.round((s.value / max) * innerH);
       const x = padL + i * (barW + gap) + gap / 2;
@@ -6226,7 +6343,8 @@
         '<text x="' + (x + barW / 2) + '" y="' + (h - 12) + '" text-anchor="middle" font-size="9" fill="#6b7c86">' +
         escapeHtml(s.label) + '</text>';
     }).join('');
-    host.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet" role="presentation">' + bars + '</svg>';
+    host.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet" role="presentation">' +
+      axis + bars + '</svg>';
   }
 
   function renderReceitasBreakdownTable(host, map, labelFn) {
@@ -6256,7 +6374,9 @@
   function renderReceitasPanel() {
     const panel = $('#panel-receitas');
     if (!panel) return;
-    const agg = aggregateReceitas(store.clients || []);
+    const agg = aggregateReceitas(store.clients || [], receitasAreaFilter);
+    _receitasLastAgg = agg;
+
     const setCard = (valId, countId, amount, n) => {
       const v = $('#' + valId);
       const c = $('#' + countId);
@@ -6267,29 +6387,110 @@
     setCard('receitasWeek', 'receitasWeekCount', agg.sum.week, agg.count.week);
     setCard('receitasMonth', 'receitasMonthCount', agg.sum.month, agg.count.month);
     setCard('receitasYear', 'receitasYearCount', agg.sum.year, agg.count.year);
+    setReceitasDelta('receitasMonthDelta', agg.sum.month, agg.sum.prevMonth, 'mês ant.');
+    setReceitasDelta('receitasYearDelta', agg.sum.year, agg.sum.prevYear, 'ano ant.');
 
     $$('.receitas-period-btn').forEach(btn => {
       const on = btn.getAttribute('data-receitas-period') === receitasPeriod;
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    $$('.receitas-filter-btn').forEach(btn => {
+      const on = btn.getAttribute('data-receitas-area') === receitasAreaFilter;
+      btn.classList.toggle('active', on);
+    });
 
     const series = receitasSeriesForPeriod(agg, receitasPeriod);
+    _receitasLastSeries = series;
+    const seriesTotal = series.reduce((s, x) => s + x.value, 0);
+    const sub = $('#receitasChartSub');
+    if (sub) sub.textContent = receitasPeriodSubtitle(receitasPeriod, seriesTotal);
     renderReceitasChart(series);
-    renderReceitasBreakdownTable($('#receitasByArea'), agg.byArea, (k) => formatAreaLabel(k) || 'Outro');
+
+    const semAreaAmt = (agg.byArea.outro && agg.byArea.outro.amount) || 0;
+    const areaNote = $('#receitasAreaNote');
+    if (areaNote) {
+      if (agg.sum.all > 0 && semAreaAmt / agg.sum.all > 0.4) {
+        areaNote.hidden = false;
+        areaNote.textContent = 'Muitos pagamentos sem área definida no cliente — preencha a área em Clientes para melhorar este resumo.';
+      } else {
+        areaNote.hidden = true;
+        areaNote.textContent = '';
+      }
+    }
+
+    renderReceitasBreakdownTable($('#receitasByArea'), agg.byArea, receitasAreaDisplayLabel);
     renderReceitasBreakdownTable($('#receitasByPlan'), agg.byPlan, null);
+  }
+
+  function exportReceitasCsv() {
+    const agg = _receitasLastAgg || aggregateReceitas(store.clients || [], receitasAreaFilter);
+    const series = _receitasLastSeries || receitasSeriesForPeriod(agg, receitasPeriod);
+    const lines = [];
+    const periodLabel = { day: 'Dia', week: 'Semana', month: 'Mes', year: 'Ano' }[receitasPeriod] || receitasPeriod;
+    const areaLabel = { all: 'Todos', ginasio: 'Ginasio', natacao: 'Natacao' }[receitasAreaFilter] || receitasAreaFilter;
+    lines.push('Receitas Buzios');
+    lines.push('Periodo;' + periodLabel);
+    lines.push('Filtro area;' + areaLabel);
+    lines.push('Exportado em;' + receitasTodayISO());
+    lines.push('');
+    lines.push('Resumo');
+    lines.push('Metrica;Total Kz;Pagamentos');
+    lines.push('Hoje;' + Math.round(agg.sum.today) + ';' + agg.count.today);
+    lines.push('Esta semana;' + Math.round(agg.sum.week) + ';' + agg.count.week);
+    lines.push('Este mes;' + Math.round(agg.sum.month) + ';' + agg.count.month);
+    lines.push('Mes anterior;' + Math.round(agg.sum.prevMonth) + ';' + agg.count.prevMonth);
+    lines.push('Este ano;' + Math.round(agg.sum.year) + ';' + agg.count.year);
+    lines.push('Ano anterior;' + Math.round(agg.sum.prevYear) + ';' + agg.count.prevYear);
+    lines.push('');
+    lines.push('Serie (' + periodLabel + ')');
+    lines.push('Chave;Total Kz');
+    series.forEach(s => {
+      lines.push(s.key + ';' + Math.round(s.value));
+    });
+    lines.push('');
+    lines.push('Por area');
+    lines.push('Area;Total Kz;Pagamentos');
+    Object.keys(agg.byArea).sort((a, b) => agg.byArea[b].amount - agg.byArea[a].amount).forEach(k => {
+      lines.push(receitasAreaDisplayLabel(k) + ';' + Math.round(agg.byArea[k].amount) + ';' + agg.byArea[k].count);
+    });
+    lines.push('');
+    lines.push('Por plano');
+    lines.push('Plano;Total Kz;Pagamentos');
+    Object.keys(agg.byPlan).sort((a, b) => agg.byPlan[b].amount - agg.byPlan[a].amount).forEach(k => {
+      lines.push(k + ';' + Math.round(agg.byPlan[k].amount) + ';' + agg.byPlan[k].count);
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'receitas-' + receitasTodayISO() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
   $$('.receitas-period-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const p = btn.getAttribute('data-receitas-period');
-      if (!p || p === receitasPeriod) {
-        renderReceitasPanel();
-        return;
-      }
-      receitasPeriod = p;
+      if (!p) return;
+      if (p !== receitasPeriod) receitasPeriod = p;
       renderReceitasPanel();
     });
+  });
+
+  $$('.receitas-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const a = btn.getAttribute('data-receitas-area');
+      if (!a) return;
+      if (a !== receitasAreaFilter) receitasAreaFilter = a;
+      renderReceitasPanel();
+    });
+  });
+
+  $('#receitasExportBtn')?.addEventListener('click', () => {
+    exportReceitasCsv();
   });
 
   function accountStatusLabel(c) {

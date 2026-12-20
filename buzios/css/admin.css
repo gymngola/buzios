@@ -3615,3 +3615,66 @@ button.client-doc-thumb {
   background: #1a7a42;
   max-width: 100%;
 }
+
+/* Receitas v1.1 */
+.receitas-filter-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 0.25rem;
+}
+.receitas-filter-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--admin-muted, #6b7c86);
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.receitas-filter-btn:hover {
+  color: var(--admin-text, #0f2a32);
+  background: rgba(15, 42, 50, 0.04);
+}
+.receitas-filter-btn.active {
+  background: #0f2a32;
+  color: #fff;
+}
+.receitas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.receitas-card-delta {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-top: 0.1rem;
+}
+.receitas-card-delta.is-up { color: #1a7a42; }
+.receitas-card-delta.is-down { color: #c0392b; }
+.receitas-card-delta.is-flat { color: var(--admin-muted, #6b7c86); }
+.receitas-chart-sub {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  color: var(--admin-muted, #6b7c86);
+}
+.receitas-area-note {
+  margin: 0 0 0.55rem;
+  font-size: 0.78rem;
+  color: #8a5a00;
+  background: #fff8e8;
+  border: 1px solid #f0d9a8;
+  border-radius: 8px;
+  padding: 0.4rem 0.55rem;
+}

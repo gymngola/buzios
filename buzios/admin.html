@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261220a">
+  <link rel="stylesheet" href="css/admin.css?v=20261220b">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -265,6 +265,14 @@
       <div id="panel-receitas" class="panel">
         <div class="clients-page-head">
           <p class="clients-desc">Totais a partir dos pagamentos já registados nos clientes (activar, renovar ou pagamento manual). Inclui activos, expirados e arquivados enquanto o histórico existir.</p>
+          <div class="clients-head-actions">
+            <button type="button" id="receitasExportBtn" class="btn-secondary" title="Exportar CSV do período e breakdowns visíveis">Exportar CSV</button>
+          </div>
+        </div>
+        <div class="receitas-filter-bar" role="group" aria-label="Filtrar por área">
+          <button type="button" class="receitas-filter-btn active" data-receitas-area="all">Todos</button>
+          <button type="button" class="receitas-filter-btn" data-receitas-area="ginasio">Ginásio</button>
+          <button type="button" class="receitas-filter-btn" data-receitas-area="natacao">Natação</button>
         </div>
         <div class="receitas-cards" id="receitasCards" aria-label="Resumo de receitas">
           <div class="receitas-card">
@@ -281,26 +289,32 @@
             <span class="receitas-card-label">Este mês</span>
             <strong class="receitas-card-value" id="receitasMonth">—</strong>
             <span class="receitas-card-sub" id="receitasMonthCount"></span>
+            <span class="receitas-card-delta" id="receitasMonthDelta" hidden></span>
           </div>
           <div class="receitas-card">
             <span class="receitas-card-label">Este ano</span>
             <strong class="receitas-card-value" id="receitasYear">—</strong>
             <span class="receitas-card-sub" id="receitasYearCount"></span>
+            <span class="receitas-card-delta" id="receitasYearDelta" hidden></span>
           </div>
         </div>
-        <div class="receitas-period-bar" role="tablist" aria-label="Período do gráfico">
-          <button type="button" class="receitas-period-btn" data-receitas-period="day" role="tab" aria-selected="false">Dia</button>
-          <button type="button" class="receitas-period-btn" data-receitas-period="week" role="tab" aria-selected="false">Semana</button>
-          <button type="button" class="receitas-period-btn active" data-receitas-period="month" role="tab" aria-selected="true">Mês</button>
-          <button type="button" class="receitas-period-btn" data-receitas-period="year" role="tab" aria-selected="false">Ano</button>
+        <div class="receitas-toolbar">
+          <div class="receitas-period-bar" role="tablist" aria-label="Período do gráfico">
+            <button type="button" class="receitas-period-btn" data-receitas-period="day" role="tab" aria-selected="false">Dia</button>
+            <button type="button" class="receitas-period-btn" data-receitas-period="week" role="tab" aria-selected="false">Semana</button>
+            <button type="button" class="receitas-period-btn active" data-receitas-period="month" role="tab" aria-selected="true">Mês</button>
+            <button type="button" class="receitas-period-btn" data-receitas-period="year" role="tab" aria-selected="false">Ano</button>
+          </div>
         </div>
         <div class="receitas-chart-wrap">
+          <p id="receitasChartSub" class="receitas-chart-sub"></p>
           <div id="receitasChart" class="receitas-chart" role="img" aria-label="Gráfico de receitas"></div>
           <p id="receitasChartEmpty" class="receitas-empty" hidden>Ainda não há pagamentos registados neste período.</p>
         </div>
         <div class="receitas-breakdowns">
           <div class="receitas-breakdown">
             <h3 class="receitas-breakdown-title">Por área</h3>
+            <p id="receitasAreaNote" class="receitas-area-note" hidden></p>
             <div id="receitasByArea" class="receitas-table-wrap"></div>
           </div>
           <div class="receitas-breakdown">
@@ -1003,7 +1017,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261220a"></script>
+  <script src="js/admin.js?v=20261220b"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

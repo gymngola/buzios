@@ -323,22 +323,26 @@ a { color: var(--admin-accent); }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
-/* Static "novo" marker for newly added panels (Contas, Receitas) */
+/* Static "novo" marker for newly added panels (Contas, Receitas) — matches .nav-badge */
 .nav-new {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  padding: 1px 5px;
-  border-radius: 6px;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
   background: #e85d2a;
   color: #fff;
-  font-size: 0.55rem;
+  font-size: 0.58rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 16px;
+  text-align: center;
   letter-spacing: 0.02em;
   text-transform: lowercase;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   pointer-events: none;
+  white-space: nowrap;
 }
 
 @media (min-width: 720px) {

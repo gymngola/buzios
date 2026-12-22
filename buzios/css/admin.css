@@ -323,6 +323,24 @@ a { color: var(--admin-accent); }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
+/* Static "novo" marker for newly added panels (Contas, Receitas) */
+.nav-new {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #e85d2a;
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
 @media (min-width: 720px) {
   .admin-layout {
     padding-left: var(--admin-nav-w-lg);
@@ -380,6 +398,12 @@ a { color: var(--admin-accent); }
   }
 
   .admin-nav .nav-badge {
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .admin-nav .nav-new {
     right: 8px;
     top: 50%;
     transform: translateY(-50%);

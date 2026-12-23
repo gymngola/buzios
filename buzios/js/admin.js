@@ -2487,6 +2487,7 @@
     const removeBtn = $('#cPhotoRemove');
     const status = $('#cPhotoStatus');
     const avatar = $('#cPhotoAvatar');
+    const viewHint = $('#cPhotoViewHint');
     const url = (c && c.photoUrl)
       ? String(c.photoUrl)
       : (pendingClientPhotoUrl ? String(pendingClientPhotoUrl) : '');
@@ -2506,11 +2507,20 @@
       initials.style.display = url ? 'none' : '';
     }
     if (avatar) {
-      avatar.disabled = !url;
-      avatar.title = url ? 'Ver foto ampliada' : 'Sem foto de perfil';
-      avatar.setAttribute('aria-label', url ? 'Ver foto de perfil ampliada' : 'Sem foto de perfil');
+      // Always clickable → file picker (add or replace)
+      avatar.disabled = false;
+      avatar.title = url ? 'Clique para alterar foto' : 'Clique para adicionar foto';
+      avatar.setAttribute('aria-label', url ? 'Alterar foto de perfil' : 'Adicionar foto de perfil');
       avatar.dataset.photoUrl = url || '';
       avatar.dataset.photoName = (c && c.name) ? String(c.name) : '';
+    }
+    if (viewHint) {
+      if (url) {
+        viewHint.hidden = false;
+        viewHint.title = 'Ver foto ampliada';
+      } else {
+        viewHint.hidden = true;
+      }
     }
     // Allow remove for pending (new client) or saved profile photo
     if (removeBtn) removeBtn.style.display = url ? '' : 'none';
@@ -4848,22 +4858,20 @@
         $('#cAnnualFee').checked = true;
       }
     }
-    // New client: default to "Pagar e activar" (first payment). Existing: "Só guardar dados".
+    // New client: default to "Pagar e activar" (first payment). Existing: "Só registar pagamento".
     if (!id) {
       const activate = $('#cPayModeActivate');
       if (activate) {
         activate.checked = true;
         ensurePayFieldsForMode('activate');
-      } else if (typeof resetPayModeToNone === 'function') {
-        resetPayModeToNone();
+      } else if (typeof resetPayModeToDefault === 'function') {
+        resetPayModeToDefault();
       }
-      // Open payment section so staff sees the option
-      setClientTab('pagamento');
-    } else if (typeof resetPayModeToNone === 'function') {
-      resetPayModeToNone();
+    } else if (typeof resetPayModeToDefault === 'function') {
+      resetPayModeToDefault();
     } else {
-      const none = $('#cPayModeNone');
-      if (none) none.checked = true;
+      const only = $('#cPayModeOnly');
+      if (only) only.checked = true;
     }
     updatePayPreview();
     payHistoryVisible = 40;
@@ -5335,10 +5343,27 @@
     if (input) input.value = '';
   });
   $('#cPhotoRemove')?.addEventListener('click', () => removeClientPhoto());
-  $('#cPhotoAvatar')?.addEventListener('click', () => {
+  // Avatar circle: always open file picker (add / replace). Eye hint opens lightbox.
+  $('#cPhotoAvatar')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'cPhotoViewHint') {
+      e.preventDefault();
+      e.stopPropagation();
+      const avatar = $('#cPhotoAvatar');
+      if (avatar && avatar.dataset.photoUrl) {
+        openPhotoLightbox(avatar.dataset.photoUrl, avatar.dataset.photoName);
+      }
+      return;
+    }
+    const upload = $('#cPhotoUpload');
+    if (upload) upload.click();
+  });
+  $('#cPhotoViewHint')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const avatar = $('#cPhotoAvatar');
-    if (!avatar || avatar.disabled) return;
-    openPhotoLightbox(avatar.dataset.photoUrl, avatar.dataset.photoName);
+    if (avatar && avatar.dataset.photoUrl) {
+      openPhotoLightbox(avatar.dataset.photoUrl, avatar.dataset.photoName);
+    }
   });
   $('#closePhotoLightbox')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -5576,7 +5601,9 @@
 
   function getSelectedPayMode() {
     const checked = document.querySelector('input[name="cPayMode"]:checked');
-    return (checked && checked.value) || 'none';
+    const v = (checked && checked.value) || 'only';
+    // Legacy 'none' no longer exists in UI — treat as data-only (no payment)
+    return v === 'none' ? 'only' : v;
   }
 
   /** When staff chooses to register a payment, prefill amount/date if still empty. */
@@ -5601,9 +5628,14 @@
     });
   });
 
+  /** Default payment mode after data-only save or opening an existing client. */
+  function resetPayModeToDefault() {
+    const only = $('#cPayModeOnly');
+    if (only) only.checked = true;
+  }
+  // Back-compat alias (older call sites)
   function resetPayModeToNone() {
-    const none = $('#cPayModeNone');
-    if (none) none.checked = true;
+    resetPayModeToDefault();
   }
 
   /**
@@ -5759,7 +5791,7 @@
   }
 
   async function confirmPayMode(mode, existing) {
-    if (mode === 'none') return true;
+    if (!mode || mode === 'none') return true;
     const amountStr = ($('#cPayAmount') && $('#cPayAmount').value) || '';
     const amount = amountStr === ''
       ? (existing && existing.price != null ? Number(existing.price) : 0)
@@ -5776,14 +5808,14 @@
       const start = formStart || todayISO();
       const end = formEnd || addMonthsISO(start, months);
       return adminConfirm(
-        'Guardar cliente com primeiro pagamento e activação?\n\n' +
+        'Registar primeiro pagamento e activar plano?\n\n' +
         'Valor: ' + amtLabel + '\n' +
         'Data do pagamento: ' + formatDatePT(payDateLabel) + '\n' +
         (addonLabels.length ? 'Extras: ' + addonLabels.join(' · ') + '\n' : '') +
         'Plano: ' + formatDatePT(start) + ' → ' + formatDatePT(end) + '\n' +
         'Estado → Activo · Faturação → Em dia\n\n' +
         'As datas do formulário são mantidas se já estiverem preenchidas; caso contrário usam-se a partir de hoje.',
-        { title: 'Pagar e activar', confirmLabel: 'Guardar' }
+        { title: 'Pagar e activar', confirmLabel: 'Registar' }
       );
     }
     if (mode === 'renew') {
@@ -5793,55 +5825,44 @@
       const start = currentEnd && daysUntil(currentEnd) >= 0 ? currentEnd : todayISO();
       const end = addMonthsISO(start, months);
       return adminConfirm(
-        'Guardar cliente com pagamento e renovação?\n\n' +
+        'Registar pagamento e renovar plano?\n\n' +
         'Valor: ' + amtLabel + '\n' +
         'Data do pagamento: ' + formatDatePT(payDateLabel) + '\n' +
         (addonLabels.length ? 'Extras: ' + addonLabels.join(' · ') + '\n' : '') +
         'Novo fim do plano: ' + formatDatePT(end) + '\n' +
-        'Estado → Activo · Faturação → Em dia\n\n' +
-        'Todos os outros campos do formulário também são guardados.',
-        { title: 'Pagar e renovar', confirmLabel: 'Guardar' }
+        'Estado → Activo · Faturação → Em dia',
+        { title: 'Pagar e renovar', confirmLabel: 'Registar' }
       );
     }
     return adminConfirm(
-      'Guardar cliente e registar pagamento?\n\n' +
+      'Registar pagamento?\n\n' +
       'Valor: ' + amtLabel + '\n' +
       'Data: ' + formatDatePT(payDateLabel) + '\n' +
       (addonLabels.length ? 'Extras: ' + addonLabels.join(' · ') + '\n' : '') +
       'Faturação → Em dia\n' +
-      'Datas do plano e membership não são alterados.\n\n' +
-      'Todos os outros campos do formulário também são guardados.',
-      { title: 'Registar pagamento', confirmLabel: 'Guardar' }
+      'Datas do plano e membership não são alterados.',
+      { title: 'Registar pagamento', confirmLabel: 'Registar' }
     );
   }
 
-  $('#saveClientBtn')?.addEventListener('click', async () => {
+  /**
+   * Save plan + identity + photo only (no payment side-effect).
+   * @param {{ close?: boolean }} opts
+   */
+  async function saveClientDataOnly(opts) {
+    const closeAfter = !!(opts && opts.close);
     const existing = editingClientId
       ? (store.clients || []).find(x => x.id === editingClientId)
       : null;
-    const payMode = getSelectedPayMode();
 
-    // Hard block: inverted dates, or Activo with past planEnd (unless activate/renew)
-    const dateCheck = validateClientPlanDates(payMode);
+    // Data-only: ignore payment mode for date validation (treat as none)
+    const dateCheck = validateClientPlanDates('none');
     if (!dateCheck.ok) {
       updatePlanDateHint();
       return toast(dateCheck.error);
     }
 
-    // New client + payment in one go is allowed (readClientForm assigns id).
-    if (!(await confirmPayMode(payMode, existing))) return;
-
-    let data;
-    let toastMsg = 'Cliente guardado';
-    if (payMode === 'none') {
-      data = readClientForm(existing);
-    } else {
-      const built = buildClientDataWithPayment(existing, payMode);
-      if (!built.ok) return toast(built.error || 'Erro no pagamento');
-      data = built.data;
-      toastMsg = built.summary || toastMsg;
-    }
-
+    const data = readClientForm(existing);
     if (!data.name) return toast('Nome obrigatório');
     const dup = findDuplicatePhone(data.phone, data.id);
     if (dup && !(await adminConfirm(
@@ -5850,23 +5871,141 @@
     ))) return;
 
     const btn = $('#saveClientBtn');
+    const btnClose = $('#saveCloseClientBtn');
     if (btn) btn.disabled = true;
+    if (btnClose) btnClose.disabled = true;
     const ok = await adminAction('update_client', data);
     if (btn) btn.disabled = false;
-    if (ok) {
-      if ($('#cPayAmount')) $('#cPayAmount').value = '';
-      if ($('#cPayNote')) $('#cPayNote').value = '';
-      if ($('#cPayDate')) $('#cPayDate').value = '';
-      if ($('#cPayMethod')) $('#cPayMethod').value = 'cash';
-      clearAddonCheckboxes();
-      resetPayModeToNone();
-      updatePayPreview();
-      clearClientFormDirty();
+    if (btnClose) btnClose.disabled = false;
+    if (!ok) return;
+
+    // New client: adopt the id assigned by readClientForm
+    if (!editingClientId && data.id) {
+      editingClientId = data.id;
+    }
+    pendingClientPhotoUrl = null;
+    clearPendingClientDocs();
+    clearClientFormDirty();
+
+    const saved = (store.clients || []).find(x => String(x.id) === String(editingClientId));
+    if (saved) {
+      updateClientStatusChips(saved);
+      updatePlanSummaryLine(saved);
+      renderClientPhoto(saved);
+      // Show archive/delete for newly created clients
+      const archBtn = $('#archiveClientBtn');
+      const delBtn = $('#deleteClientBtn');
+      if (archBtn) archBtn.style.display = '';
+      if (delBtn) delBtn.style.display = '';
+      const qa = $('#cQuickActions');
+      if (qa) qa.style.display = 'flex';
+    }
+
+    if (closeAfter) {
+      $('#clientModal').classList.remove('open');
+    }
+    toast('Cliente guardado');
+  }
+
+  /** Refresh modal UI after a payment was registered (modal stays open). */
+  function refreshModalAfterPayment(clientId) {
+    const saved = (store.clients || []).find(x => String(x.id) === String(clientId));
+    if (!saved) return;
+    // Sync plan / status fields that activate|renew may have changed
+    if ($('#cPlanStart') && saved.planStart) $('#cPlanStart').value = saved.planStart;
+    if ($('#cPlanEnd') && saved.planEnd) $('#cPlanEnd').value = saved.planEnd;
+    if ($('#cMembership') && saved.membershipStatus) $('#cMembership').value = saved.membershipStatus;
+    if ($('#cBilling') && saved.billingStatus) $('#cBilling').value = saved.billingStatus;
+    if ($('#cPrice') && saved.price != null) $('#cPrice').value = saved.price;
+    updateClientStatusChips(saved);
+    updatePlanSummaryLine(saved);
+    renderPayHistory(saved.payments);
+    renderClientPhoto(saved);
+    const archBtn = $('#archiveClientBtn');
+    const delBtn = $('#deleteClientBtn');
+    if (archBtn) archBtn.style.display = '';
+    if (delBtn) delBtn.style.display = '';
+    const qa = $('#cQuickActions');
+    if (qa) qa.style.display = 'flex';
+  }
+
+  $('#saveClientBtn')?.addEventListener('click', async () => {
+    await saveClientDataOnly({ close: false });
+  });
+
+  $('#saveCloseClientBtn')?.addEventListener('click', async () => {
+    await saveClientDataOnly({ close: true });
+  });
+
+  $('#registerPayBtn')?.addEventListener('click', async () => {
+    const payMode = getSelectedPayMode();
+    if (!payMode || payMode === 'none') {
+      return toast('Escolha o tipo de registo');
+    }
+
+    // Hard block on plan dates when activate/renew will change them
+    const dateCheck = validateClientPlanDates(payMode);
+    if (!dateCheck.ok) {
+      updatePlanDateHint();
+      return toast(dateCheck.error);
+    }
+
+    // New client: auto-save identity first, then register payment
+    if (!editingClientId) {
+      const name = (($('#cName') && $('#cName').value) || '').trim();
+      if (!name) return toast('Nome obrigatório — preencha antes de registar o pagamento');
+
+      const draftExisting = null;
+      const identity = readClientForm(draftExisting);
+      if (!identity.name) return toast('Nome obrigatório');
+      const dup = findDuplicatePhone(identity.phone, identity.id);
+      if (dup && !(await adminConfirm(
+        'Já existe cliente com este telefone (' + (dup.name || dup.phone) + '). Continuar na mesma?',
+        { title: 'Telefone duplicado', confirmLabel: 'Continuar', danger: true }
+      ))) return;
+
+      const regBtn = $('#registerPayBtn');
+      if (regBtn) regBtn.disabled = true;
+      const created = await adminAction('update_client', identity);
+      if (!created) {
+        if (regBtn) regBtn.disabled = false;
+        return;
+      }
+      editingClientId = identity.id;
       pendingClientPhotoUrl = null;
       clearPendingClientDocs();
-      $('#clientModal').classList.remove('open');
-      toast(toastMsg);
     }
+
+    const existing = (store.clients || []).find(x => String(x.id) === String(editingClientId));
+    if (!(await confirmPayMode(payMode, existing))) {
+      const regBtn = $('#registerPayBtn');
+      if (regBtn) regBtn.disabled = false;
+      return;
+    }
+
+    const built = buildClientDataWithPayment(existing, payMode);
+    if (!built.ok) {
+      const regBtn = $('#registerPayBtn');
+      if (regBtn) regBtn.disabled = false;
+      return toast(built.error || 'Erro no pagamento');
+    }
+
+    const regBtn = $('#registerPayBtn');
+    if (regBtn) regBtn.disabled = true;
+    const ok = await adminAction('update_client', built.data);
+    if (regBtn) regBtn.disabled = false;
+    if (!ok) return;
+
+    if ($('#cPayAmount')) $('#cPayAmount').value = '';
+    if ($('#cPayNote')) $('#cPayNote').value = '';
+    // Keep method + date for convenience on a second payment
+    clearAddonCheckboxes();
+    updatePayPreview();
+    clearClientFormDirty();
+    pendingClientPhotoUrl = null;
+    clearPendingClientDocs();
+    refreshModalAfterPayment(editingClientId);
+    toast(built.summary || 'Pagamento registado');
   });
 
   $('#archiveClientBtn')?.addEventListener('click', async () => {

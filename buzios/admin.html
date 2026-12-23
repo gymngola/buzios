@@ -594,9 +594,10 @@
       <!-- Sticky identity header -->
       <div class="client-modal-header" id="clientModalHeader">
         <div class="cm-identity">
-          <button type="button" class="client-photo-avatar cm-avatar" id="cPhotoAvatar" title="Ver foto ampliada" aria-label="Ver foto de perfil ampliada" disabled>
+          <button type="button" class="client-photo-avatar cm-avatar" id="cPhotoAvatar" title="Adicionar ou alterar foto" aria-label="Adicionar ou alterar foto de perfil">
             <img id="cPhotoImg" alt="" hidden>
             <span id="cPhotoInitials" class="client-photo-initials">?</span>
+            <span class="cm-avatar-view" id="cPhotoViewHint" hidden title="Ver foto ampliada" aria-hidden="true">👁</span>
           </button>
           <div class="cm-identity-fields">
             <input type="text" id="cName" class="cm-name" placeholder="Nome do cliente" autocomplete="name" aria-label="Nome">
@@ -755,13 +756,9 @@
               </div>
               <p id="cPayPreview" class="client-pay-preview" style="display:none"></p>
               <fieldset class="pay-mode-fieldset">
-                <legend class="pay-mode-legend">Ao guardar este cliente</legend>
+                <legend class="pay-mode-legend">Tipo de registo</legend>
                 <label class="pay-mode-option">
-                  <input type="radio" name="cPayMode" id="cPayModeNone" value="none" checked>
-                  <span><strong>Só guardar dados</strong> — sem registar pagamento</span>
-                </label>
-                <label class="pay-mode-option">
-                  <input type="radio" name="cPayMode" id="cPayModeOnly" value="only">
+                  <input type="radio" name="cPayMode" id="cPayModeOnly" value="only" checked>
                   <span><strong>Só registar pagamento</strong> — histórico + faturação em dia (sem alterar datas do plano)</span>
                 </label>
                 <label class="pay-mode-option" id="cPayModeActivateLabel">
@@ -776,8 +773,9 @@
               <p class="client-help-text">
                 <strong>Novo cliente / 1.º pagamento:</strong> use <em>Pagar e activar plano</em>.
                 <strong>Renovação:</strong> use <em>Pagar e renovar plano</em>.
-                Escolha a opção e use <strong>Guardar cliente</strong> em baixo — plano, dados e pagamento gravam de uma vez.
+                Escolha o tipo e use <strong>Registar pagamento</strong> — o modal permanece aberto.
               </p>
+              <button type="button" id="registerPayBtn" class="btn-register-pay">Registar pagamento</button>
             </div>
           </section>
           <div class="cm-pay-history-wrap">
@@ -878,6 +876,7 @@
 
       <div class="client-modal-footer">
         <button type="button" id="saveClientBtn" class="btn-save-client">Guardar cliente</button>
+        <button type="button" id="saveCloseClientBtn" class="btn-secondary btn-save-close-client">Guardar e fechar</button>
         <button type="button" id="restoreClientBtn" class="btn-secondary" style="display:none;background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7">Restaurar cliente</button>
         <button type="button" id="archiveClientBtn" class="btn-secondary btn-archive-client" style="display:none">Arquivar</button>
         <button type="button" id="deleteClientBtn" class="danger btn-delete-client" style="display:none">Apagar</button>

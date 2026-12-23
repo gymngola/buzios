@@ -1030,6 +1030,46 @@ a { color: var(--admin-accent); }
   cursor: not-allowed;
 }
 
+.btn-save-close-client {
+  height: 44px;
+  padding: 0 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #333;
+}
+
+.btn-save-close-client:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-register-pay {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  height: 44px;
+  background: #0f2a32;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+}
+
+.btn-register-pay:hover {
+  background: #163a44;
+}
+
+.btn-register-pay:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn-archive-client,
 .btn-delete-client {
   height: 44px;
@@ -2147,20 +2187,35 @@ button.doc-chip {
   margin: 0;
   font: inherit;
   color: inherit;
-  cursor: default;
+  cursor: pointer;
 }
-.client-photo-avatar:not(:disabled) {
-  cursor: zoom-in;
-}
-.client-photo-avatar:not(:disabled):hover,
-.client-photo-avatar:not(:disabled):focus-visible {
+.client-photo-avatar:hover,
+.client-photo-avatar:focus-visible {
   border-color: var(--admin-accent);
   box-shadow: 0 0 0 3px rgba(15, 42, 50, 0.12);
   outline: none;
 }
 .client-photo-avatar:disabled {
   opacity: 1;
-  cursor: default;
+  cursor: pointer;
+}
+.cm-avatar-view {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(15, 42, 50, 0.82);
+  color: #fff;
+  font-size: 10px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: auto;
+  cursor: zoom-in;
+  z-index: 2;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  user-select: none;
 }
 .client-photo-avatar img {
   width: 100%;

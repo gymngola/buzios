@@ -3428,11 +3428,11 @@
 
   function daysUntil(dateStr) {
     if (!dateStr) return null;
-    // End of day Angola, vs start of today Angola
-    const end = new Date(dateStr + 'T23:59:59' + AO_OFFSET);
-    const todayStr = todayISO();
-    const today = new Date(todayStr + 'T00:00:00' + AO_OFFSET);
-    return Math.ceil((end - today) / 86400000);
+    // Whole civil days Angola (date-only). End day itself → 0 (still valid today).
+    const end = new Date(dateStr + 'T00:00:00' + AO_OFFSET);
+    const today = new Date(todayISO() + 'T00:00:00' + AO_OFFSET);
+    if (isNaN(end.getTime()) || isNaN(today.getTime())) return null;
+    return Math.round((end - today) / 86400000);
   }
 
   /** True when client needs annual re-enrollment (≥90 days since last payment / plan end, or never paid). */

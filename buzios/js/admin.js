@@ -517,6 +517,155 @@
     }
   });
 
+  const PLAN_ENDS_FIX_DONE_KEY = 'buzios_plan_ends_fixed_v1';
+
+  /**
+   * True when planEnd looks like the old calendar-month adder result for planStart + cycle.
+   * ±1 day tolerance for short-month edge cases. Skips missing start/end.
+   */
+  function looksLikeCalendarMonthEnd(start, end, cycle) {
+    if (!start || !end) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(start)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(end))) return false;
+    const months = (CYCLE_MONTHS && CYCLE_MONTHS[cycle]) || 1;
+    if (typeof addMonthsISO !== 'function') return false;
+    const expected = addMonthsISO(start, months);
+    if (end === expected) return true;
+    // Tolerance ±1 day (JS month clamp quirks)
+    if (typeof addDaysISO === 'function') {
+      if (end === addDaysISO(expected, -1) || end === addDaysISO(expected, 1)) return true;
+    }
+    return false;
+  }
+
+  /** Clients whose planEnd should be rewritten to fixed-day cycle length. */
+  function collectPlanEndFixes() {
+    const list = store.clients || [];
+    const fixes = [];
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      if (!c || !c.id) continue;
+      const start = c.planStart ? String(c.planStart).slice(0, 10) : '';
+      const end = c.planEnd ? String(c.planEnd).slice(0, 10) : '';
+      if (!start || !end) continue; // skip no planStart (and no end)
+      const cycle = c.billingCycle || 'mensal';
+      if (!looksLikeCalendarMonthEnd(start, end, cycle)) continue;
+      const newEnd = planEndFromCycle(start, cycle);
+      if (!newEnd || newEnd === end) continue;
+      fixes.push({
+        id: c.id,
+        name: c.name || c.id,
+        start: start,
+        oldEnd: end,
+        newEnd: newEnd,
+        cycle: cycle
+      });
+    }
+    return fixes;
+  }
+
+  function markPlanEndsFixDone() {
+    try { localStorage.setItem(PLAN_ENDS_FIX_DONE_KEY, '1'); } catch (e) {}
+  }
+
+  function isPlanEndsFixDone() {
+    try { return localStorage.getItem(PLAN_ENDS_FIX_DONE_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  /** Hide the one-shot tool when already done or nothing left to fix. */
+  function syncFixPlanEndsSection() {
+    const section = $('#fixPlanEndsSection');
+    if (!section) return;
+    if (isPlanEndsFixDone()) {
+      section.style.display = 'none';
+      return;
+    }
+    // Need clients loaded to decide; if empty store, keep visible until data is in
+    const clients = store.clients || [];
+    if (clients.length && collectPlanEndFixes().length === 0) {
+      markPlanEndsFixDone();
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = '';
+  }
+
+  $('#fixPlanEndsBtn')?.addEventListener('click', async () => {
+    const statusEl = $('#fixPlanEndsStatus');
+    const btn = $('#fixPlanEndsBtn');
+    const fixes = collectPlanEndFixes();
+    if (!fixes.length) {
+      markPlanEndsFixDone();
+      syncFixPlanEndsSection();
+      if (statusEl) statusEl.textContent = 'Nenhum cliente precisa de correcção.';
+      return toast('Nada a corrigir');
+    }
+    const sample = fixes.slice(0, 5).map(f =>
+      (f.name || f.id) + ': ' + formatDatePT(f.oldEnd) + ' → ' + formatDatePT(f.newEnd)
+    ).join('\n');
+    const more = fixes.length > 5 ? '\n… e mais ' + (fixes.length - 5) : '';
+    if (!(await adminConfirm(
+      'Corrigir ' + fixes.length + ' fim(ns) de plano?\n\n' +
+      'Só clientes cujo fim parece mês de calendário (regra antiga).\n' +
+      'Apenas o campo «fim do plano» é alterado.\n\n' +
+      sample + more,
+      { title: 'Corrigir fins de plano', confirmLabel: 'Corrigir ' + fixes.length }
+    ))) return;
+
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.textContent = 'A corrigir 0/' + fixes.length + '…';
+    let okCount = 0;
+    let failCount = 0;
+    for (let i = 0; i < fixes.length; i++) {
+      const f = fixes[i];
+      const existing = (store.clients || []).find(x => String(x.id) === String(f.id));
+      if (!existing) {
+        failCount++;
+        continue;
+      }
+      // Only change planEnd — keep all other fields as stored
+      const data = Object.assign({}, existing, { planEnd: f.newEnd });
+      // skipOverlay/skipRender: one D1 refresh at the end (bulk)
+      const ok = await adminAction('update_client', data, {
+        silent: true,
+        skipOverlay: true,
+        skipRender: true
+      });
+      if (ok) {
+        okCount++;
+        // Optimistic local patch so next iteration sees the new end
+        existing.planEnd = f.newEnd;
+      } else {
+        failCount++;
+      }
+      if (statusEl) {
+        statusEl.textContent =
+          'A corrigir ' + (i + 1) + '/' + fixes.length +
+          ' · ok ' + okCount + (failCount ? ' · falhas ' + failCount : '');
+      }
+    }
+    if (btn) btn.disabled = false;
+    // Refresh list from D1
+    try {
+      if (typeof overlayClientsFromD1 === 'function') {
+        await overlayClientsFromD1({ force: true });
+      }
+      if (typeof renderClients === 'function') renderClients();
+    } catch (e) { /* ignore */ }
+    const msg =
+      'Corrigidos ' + okCount + ' de ' + fixes.length +
+      (failCount ? ' (' + failCount + ' falharam)' : '');
+    if (statusEl) statusEl.textContent = msg;
+    toast(msg);
+    // One-shot: hide after a successful run (even if a few failed — staff can hard-reset flag if needed)
+    if (okCount > 0 && failCount === 0) {
+      markPlanEndsFixDone();
+      syncFixPlanEndsSection();
+    } else if (okCount > 0 && collectPlanEndFixes().length === 0) {
+      markPlanEndsFixDone();
+      syncFixPlanEndsSection();
+    }
+  });
+
   // Close modals when clicking the dimmed backdrop (not the panel itself)
   function bindModalBackdropClose(modalId) {
     const modal = $('#' + modalId);
@@ -630,6 +779,9 @@
     }
     if (name === 'audit') {
       loadAuditLog();
+    }
+    if (name === 'guide') {
+      if (typeof syncFixPlanEndsSection === 'function') syncFixPlanEndsSection();
     }
   }
 
@@ -2670,6 +2822,8 @@
 
   async function adminAction(action, data, opts) {
     const silent = opts && opts.silent;
+    const skipOverlay = opts && opts.skipOverlay;
+    const skipRender = opts && opts.skipRender;
     localWriteInFlight++;
     localWriteUntil = Date.now() + LOCAL_WRITE_COOLDOWN_MS;
     try {
@@ -2692,23 +2846,28 @@
           if (json.store.updatedAt) lastKnownUpdatedAt = json.store.updatedAt;
         }
         // After cutover, mutations return without store — always re-read ops from D1
-        if (action === 'update_client' || action === 'delete_client' || action === 'restore_client') {
-          await overlayClientsFromD1({ force: true });
+        // Bulk tools can skipOverlay and refresh once at the end
+        if (!skipOverlay) {
+          if (action === 'update_client' || action === 'delete_client' || action === 'restore_client') {
+            await overlayClientsFromD1({ force: true });
+          }
+          if (
+            action === 'update_submission' ||
+            action === 'delete_submission' ||
+            action === 'restore_submission'
+          ) {
+            await overlaySubmissionsFromD1();
+          }
+          if (action === 'delete_newsletter') {
+            await overlayNewslettersFromD1();
+          }
         }
-        if (
-          action === 'update_submission' ||
-          action === 'delete_submission' ||
-          action === 'restore_submission'
-        ) {
-          await overlaySubmissionsFromD1();
+        if (!skipRender) {
+          renderInbox();
+          renderContacts();
+          renderNewsletters();
+          renderClients();
         }
-        if (action === 'delete_newsletter') {
-          await overlayNewslettersFromD1();
-        }
-        renderInbox();
-        renderContacts();
-        renderNewsletters();
-        renderClients();
         if (json.store) broadcastStore(store);
         setSyncStatus('ok', 'Sincronizado');
         return true;
@@ -3123,6 +3282,9 @@
   let clientsShowOld = false;
   const CLIENT_OLD_DAYS = 730; // ~24 months
 
+  /** Business periods in fixed days (not calendar months). Mensal = 30 days. */
+  const CYCLE_DAYS = { mensal: 30, trimestral: 90, anual: 365, pacote: 30 };
+  /** @deprecated prefer CYCLE_DAYS; kept for any leftover month-count logic */
   const CYCLE_MONTHS = { mensal: 1, trimestral: 3, anual: 12, pacote: 1 };
   const ANNUAL_FEE_ID = 'inscricao-anual';
   const ANNUAL_FEE_DEFAULT = 6500;
@@ -3297,6 +3459,22 @@
     base.setMonth(base.getMonth() + months);
     // Return the calendar date in Angola for that instant
     return base.toLocaleDateString('en-CA', { timeZone: AO_TZ });
+  }
+
+  /** Add a fixed number of calendar days (Angola civil date). Used for plan cycles. */
+  function addDaysISO(isoDate, days) {
+    const n = Number(days) || 0;
+    const base = isoDate
+      ? new Date(isoDate + 'T12:00:00' + AO_OFFSET)
+      : new Date(todayISO() + 'T12:00:00' + AO_OFFSET);
+    base.setDate(base.getDate() + n);
+    return base.toLocaleDateString('en-CA', { timeZone: AO_TZ });
+  }
+
+  /** Plan end from start + billing cycle (fixed-day business periods). */
+  function planEndFromCycle(startISO, cycle) {
+    const days = CYCLE_DAYS[cycle] || CYCLE_DAYS.mensal;
+    return addDaysISO(startISO || todayISO(), days);
   }
 
   function formatDatePT(iso) {
@@ -4367,8 +4545,7 @@
     // Silently fill empty end date from start + cycle (no suggestion text shown)
     if (!endEl.value) {
       const cycle = cycleEl.value || 'mensal';
-      const months = CYCLE_MONTHS[cycle] || 1;
-      endEl.value = addMonthsISO(start, months);
+      endEl.value = planEndFromCycle(start, cycle);
     }
   }
 
@@ -4560,7 +4737,6 @@
     const amount = ($('#cPayAmount') && $('#cPayAmount').value) || ($('#cPrice') && $('#cPrice').value) || '';
     const amtTxt = amount !== '' ? Number(amount).toLocaleString('pt') + ' Kz · ' : '';
     const cycle = ($('#cCycle') && $('#cCycle').value) || 'mensal';
-    const months = CYCLE_MONTHS[cycle] || 1;
 
     if (mode === 'none') {
       preview.style.display = 'none';
@@ -4577,11 +4753,11 @@
     }
 
     if (mode === 'activate') {
-      // First payment: keep form dates if set, otherwise today → today+cycle
+      // First payment: keep form dates if set, otherwise today → today+cycle (fixed days)
       const formStart = ($('#cPlanStart') && $('#cPlanStart').value) || '';
       const formEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
       const start = formStart || todayISO();
-      const end = formEnd || addMonthsISO(start, months);
+      const end = formEnd || planEndFromCycle(start, cycle);
       preview.style.display = '';
       preview.textContent =
         'Após activar: ' +
@@ -4596,7 +4772,7 @@
     // renew (default preview)
     const currentEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
     const start = currentEnd && daysUntil(currentEnd) >= 0 ? currentEnd : todayISO();
-    const end = addMonthsISO(start, months);
+    const end = planEndFromCycle(start, cycle);
     preview.style.display = '';
     preview.textContent =
       'Após renovar: novo fim ' +
@@ -5021,11 +5197,10 @@
     const existing = (store.clients || []).find(x => x.id === id);
     if (!existing) return;
     const cycle = existing.billingCycle || 'mensal';
-    const months = CYCLE_MONTHS[cycle] || 1;
     const start = existing.planEnd && daysUntil(existing.planEnd) >= 0
       ? existing.planEnd
       : todayISO();
-    const end = addMonthsISO(start, months);
+    const end = planEndFromCycle(start, cycle);
     const amount = existing.price != null ? Number(existing.price) : 0;
     if (!(await adminConfirm(
       'Renovar ' + (existing.name || 'cliente') + ' até ' + formatDatePT(end) + (amount ? ' (' + amount.toLocaleString('pt') + ' Kz)?' : '?'),
@@ -5196,7 +5371,7 @@
         return Array.from(new Set(a.extras.concat(baseEx)));
       })(),
       planStart: base.planStart || todayISO(),
-      planEnd: base.planEnd || addMonthsISO(todayISO(), 1),
+      planEnd: base.planEnd || planEndFromCycle(todayISO(), 'mensal'),
       // Pending until all documents are provided; otherwise active
       membershipStatus: asPending ? 'pendente' : 'activo',
       billingStatus: asPending ? (base.billingStatus || 'em_dia') : (base.billingStatus || 'em_dia'),
@@ -5665,11 +5840,10 @@
     // Does NOT extend from an existing planEnd (unlike renew).
     if (mode === 'activate') {
       const cycle = ($('#cCycle') && $('#cCycle').value) || (existing && existing.billingCycle) || 'mensal';
-      const months = CYCLE_MONTHS[cycle] || 1;
       const formStart = ($('#cPlanStart') && $('#cPlanStart').value) || '';
       const formEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
       const start = formStart || todayISO();
-      const end = formEnd || addMonthsISO(start, months);
+      const end = formEnd || planEndFromCycle(start, cycle);
       if ($('#cPlanStart')) $('#cPlanStart').value = start;
       if ($('#cPlanEnd')) $('#cPlanEnd').value = end;
       if ($('#cMembership')) $('#cMembership').value = 'activo';
@@ -5713,10 +5887,9 @@
 
     if (mode === 'renew') {
       const cycle = ($('#cCycle') && $('#cCycle').value) || (existing && existing.billingCycle) || 'mensal';
-      const months = CYCLE_MONTHS[cycle] || 1;
       const currentEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || (existing && existing.planEnd);
       const start = currentEnd && daysUntil(currentEnd) >= 0 ? currentEnd : todayISO();
-      const end = addMonthsISO(start, months);
+      const end = planEndFromCycle(start, cycle);
       if ($('#cPlanStart')) $('#cPlanStart').value = ($('#cPlanStart').value) || start;
       if ($('#cPlanEnd')) $('#cPlanEnd').value = end;
       if ($('#cMembership')) $('#cMembership').value = 'activo';
@@ -5802,11 +5975,10 @@
     const amtLabel = amount ? amount.toLocaleString('pt') + ' Kz' : 'sem valor';
     if (mode === 'activate') {
       const cycle = ($('#cCycle') && $('#cCycle').value) || (existing && existing.billingCycle) || 'mensal';
-      const months = CYCLE_MONTHS[cycle] || 1;
       const formStart = ($('#cPlanStart') && $('#cPlanStart').value) || '';
       const formEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || '';
       const start = formStart || todayISO();
-      const end = formEnd || addMonthsISO(start, months);
+      const end = formEnd || planEndFromCycle(start, cycle);
       return adminConfirm(
         'Registar primeiro pagamento e activar plano?\n\n' +
         'Valor: ' + amtLabel + '\n' +
@@ -5814,16 +5986,15 @@
         (addonLabels.length ? 'Extras: ' + addonLabels.join(' · ') + '\n' : '') +
         'Plano: ' + formatDatePT(start) + ' → ' + formatDatePT(end) + '\n' +
         'Estado → Activo · Faturação → Em dia\n\n' +
-        'As datas do formulário são mantidas se já estiverem preenchidas; caso contrário usam-se a partir de hoje.',
+        'As datas do formulário são mantidas se já estiverem preenchidas; caso contrário usam-se a partir de hoje (mensal = 30 dias).',
         { title: 'Pagar e activar', confirmLabel: 'Registar' }
       );
     }
     if (mode === 'renew') {
       const cycle = ($('#cCycle') && $('#cCycle').value) || (existing && existing.billingCycle) || 'mensal';
-      const months = CYCLE_MONTHS[cycle] || 1;
       const currentEnd = ($('#cPlanEnd') && $('#cPlanEnd').value) || (existing && existing.planEnd);
       const start = currentEnd && daysUntil(currentEnd) >= 0 ? currentEnd : todayISO();
-      const end = addMonthsISO(start, months);
+      const end = planEndFromCycle(start, cycle);
       return adminConfirm(
         'Registar pagamento e renovar plano?\n\n' +
         'Valor: ' + amtLabel + '\n' +

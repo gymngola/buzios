@@ -2911,33 +2911,79 @@
       return;
     }
 
-    if (listName === 'clients' && action === 'restore') {
-      if (!(await adminConfirm(
-        'Restaurar ' + ids.length + ' cliente(s) da lixeira?',
-        { title: 'Restaurar', confirmLabel: 'Restaurar' }
-      ))) return;
-      let ok = 0;
-      for (const id of ids) {
-        if (await adminAction('restore_client', { id }, { silent: true })) ok++;
+    // —— Clients: one bulk_clients request (Worker D1 batch), then single overlay/render ——
+    if (listName === 'clients') {
+      let mode = null;
+      let workIds = ids.slice();
+
+      if (action === 'restore') {
+        if (!(await adminConfirm(
+          'Restaurar ' + ids.length + ' cliente(s) da lixeira?',
+          { title: 'Restaurar', confirmLabel: 'Restaurar' }
+        ))) return;
+        mode = 'restore';
+      } else if (action === 'delete') {
+        const inTrash = clientsFilter === 'lixeira';
+        if (inTrash) {
+          if (!(await adminConfirm(
+            'Apagar definitivamente ' + ids.length + ' cliente(s)?\nEsta acção não pode ser desfeita.',
+            { title: 'Apagar já', confirmLabel: 'Apagar definitivamente', danger: true }
+          ))) return;
+          mode = 'purge';
+        } else {
+          if (!(await adminConfirm(
+            'Mover ' + ids.length + ' item(ns) para a lixeira?\nPode restaurar nos próximos 30 dias.',
+            { title: 'Lixeira', confirmLabel: 'Mover para lixeira', danger: true }
+          ))) return;
+          mode = 'trash';
+        }
+      } else if (action === 'archive') {
+        workIds = ids.filter((id) => {
+          const existing = clientById(id);
+          return !(existing && isInTrash(existing));
+        });
+        if (workIds.length < ids.length) {
+          toast('Na lixeira: use Restaurar, não Arquivar');
+        }
+        if (!workIds.length) return;
+        mode = 'archive';
+      } else if (action === 'suspend') {
+        workIds = ids.filter((id) => {
+          const existing = clientById(id);
+          return existing && !isInTrash(existing);
+        });
+        if (workIds.length < ids.length) {
+          toast('Na lixeira: use Restaurar primeiro');
+        }
+        if (!workIds.length) return;
+        mode = 'suspend';
+      } else {
+        return toast('Acção não suportada');
       }
-      renderClients();
-      toast(ok + ' de ' + ids.length + ' restaurado(s)');
+
+      const ok = await adminAction(
+        'bulk_clients',
+        { ids: workIds, mode },
+        { silent: true, skipOverlay: true, skipRender: true }
+      );
+      clearBulkSelection('clients');
+      if (ok) {
+        await overlayClientsFromD1({ force: true });
+        renderClients();
+        const label = mode === 'restore' ? 'restaurado(s)' : 'actualizado(s)';
+        toast(workIds.length + ' de ' + workIds.length + ' ' + label);
+      } else {
+        renderClients();
+        toast('Erro ao actualizar seleccionados');
+      }
       return;
     }
 
     if (action === 'delete') {
-      const inTrash = listName === 'clients' && clientsFilter === 'lixeira';
-      if (inTrash) {
-        if (!(await adminConfirm(
-          'Apagar definitivamente ' + ids.length + ' cliente(s)?\nEsta acção não pode ser desfeita.',
-          { title: 'Apagar já', confirmLabel: 'Apagar definitivamente', danger: true }
-        ))) return;
-      } else {
-        if (!(await adminConfirm(
-          'Mover ' + ids.length + ' item(ns) para a lixeira?\nPode restaurar nos próximos 30 dias.',
-          { title: 'Lixeira', confirmLabel: 'Mover para lixeira', danger: true }
-        ))) return;
-      }
+      if (!(await adminConfirm(
+        'Mover ' + ids.length + ' item(ns) para a lixeira?\nPode restaurar nos próximos 30 dias.',
+        { title: 'Lixeira', confirmLabel: 'Mover para lixeira', danger: true }
+      ))) return;
     }
 
     let ok = 0;
@@ -2952,34 +2998,6 @@
       } else if (listName === 'newsletters') {
         if (action === 'delete') {
           success = await adminAction('delete_newsletter', { id }, { silent: true });
-        }
-      } else if (listName === 'clients') {
-        if (action === 'delete') {
-          const inTrash = clientsFilter === 'lixeira';
-          success = await adminAction(
-            'delete_client',
-            inTrash ? { id, hard: true, purge: true } : { id, hard: true },
-            { silent: true }
-          );
-        } else if (action === 'archive') {
-          const existing = clientById(id);
-          if (existing && isInTrash(existing)) {
-            toast('Na lixeira: use Restaurar, não Arquivar');
-            continue;
-          }
-          success = await adminAction('delete_client', { id, hard: false }, { silent: true });
-        } else if (action === 'suspend') {
-          const existing = clientById(id);
-          if (!existing) continue;
-          if (isInTrash(existing)) {
-            toast('Na lixeira: use Restaurar primeiro');
-            continue;
-          }
-          success = await adminAction(
-            'update_client',
-            enrichClient(Object.assign({}, existing, { membershipStatus: 'suspenso' })),
-            { silent: true }
-          );
         }
       }
       if (success) ok++;

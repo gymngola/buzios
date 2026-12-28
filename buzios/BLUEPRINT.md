@@ -141,6 +141,7 @@ Password gate → sections:
   - **Newsletter** — count of signups not yet opened this session (clears when the Newsletter panel is opened)
 - **Live alerts:** on silent poll, new inscrição / contacto / newsletter rows toast in-panel; tab title flashes briefly; OS `Notification` only if permission already granted and the tab is hidden. Poll continues while the tab is in the background so badges still update.
 - **Bulk selection** is held in memory across list re-renders (D1 overlay / poll). Checkboxes are restored after each render for Inscrições, Contactos, Newsletter, and Clientes. Selection is cleared after a bulk action or explicit deselect — not by filter changes alone.
+- **Clientes bulk actions** (archive / suspend / trash / purge / restore) use a single Worker action `bulk_clients` (chunked D1 batch) then one `d1_get_clients` overlay + render — not one HTTP call per row.
 - Active panel remembered in `sessionStorage`.
 - **Session:** login requires **staff name** (dropdown) + password (`action: "auth"`). Names: Julio Figueiredo, Nataniel Figueiredo, Keuria Oliveira, Garcia Kissanga, Amarildo Salvador, Maria Eusébio. **Maria Eusébio** authenticates only with Worker secret `ADMIN_PASSWORD_MARIA`; all other names use shared `ADMIN_PASSWORD`. Auth flag `buzios_admin_auth`; password in `sessionStorage` (`buzios_admin_pw`); name in session/local (`buzios_admin_name`). Hard reload does **not** clear the session. **Sair** clears password + flags. **Guia → Terminar todas as sessões** bumps D1 `auth_epoch` so every open panel logs out within one store poll (~60s).
 - **Presence:** removed (saved D1 reads). Admin bar no longer shows who is online.
@@ -197,6 +198,7 @@ Designed for daily membership ops: who is active, who expires soon, who owes.
 3. Top bulk bar (select all + actions when list non-empty)
 4. **Dense rows** (not large cards)
 5. Floating bulk bar when ≥1 row selected
+6. Bulk archive/suspend/trash/purge/restore → `bulk_clients` (one request; see §4)
 
 ### 90-day re-enrollment (`needsReenrollment`)
 

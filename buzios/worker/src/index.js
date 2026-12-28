@@ -1102,6 +1102,38 @@ async function handleAdminData(request, env) {
     }
   }
 
+  // Bulk client status ops: one request, chunked D1 batch (archive/trash/purge/restore/suspend).
+  // data: { ids: string[], mode: 'archive'|'trash'|'purge'|'restore'|'suspend' }
+  if (action === 'bulk_clients') {
+    if (!env.DB) return json({ error: 'D1 not bound' }, 500);
+    const idsRaw = (data && data.ids) || [];
+    const mode = String((data && data.mode) || '').trim();
+    const allowed = { archive: 1, trash: 1, purge: 1, restore: 1, suspend: 1 };
+    if (!allowed[mode]) {
+      return json({ error: 'mode must be archive|trash|purge|restore|suspend' }, 400);
+    }
+    if (!Array.isArray(idsRaw) || !idsRaw.length) {
+      return json({ error: 'ids[] required' }, 400);
+    }
+    // Dedupe + hard cap (UI rarely exceeds dozens; protects accidental huge payloads)
+    const seen = Object.create(null);
+    const ids = [];
+    for (let i = 0; i < idsRaw.length && ids.length < 500; i++) {
+      const id = String(idsRaw[i] || '').trim();
+      if (!id || seen[id]) continue;
+      seen[id] = 1;
+      ids.push(id);
+    }
+    if (!ids.length) return json({ error: 'ids[] required' }, 400);
+    try {
+      const updated = await d1BulkClients(env, ids, mode, adminName || '');
+      return json({ ok: true, updated, mode });
+    } catch (e) {
+      console.error('bulk_clients', e && e.message);
+      return json({ error: 'D1 write failed: ' + (e && e.message) }, 500);
+    }
+  }
+
   return json({ error: 'Unknown action' }, 400);
 }
 
@@ -2332,6 +2364,85 @@ async function d1ArchiveClient(env, clientId) {
       'INSERT INTO audit_log (at, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?)'
     ).bind(now, 'archive_client', 'client', id, 'soft')
   ]);
+}
+
+/**
+ * Bulk client ops in chunked D1 batches (same SQL as single helpers).
+ * mode: archive | trash | purge | restore | suspend
+ * Returns number of ids submitted (not rowcount — D1 batch does not expose per-stmt counts easily).
+ * buildStmts re-prepares on each retry (D1 bound statements are single-use).
+ */
+async function d1BulkClients(env, ids, mode, adminName) {
+  const now = new Date().toISOString();
+  const who = adminName ? '[' + String(adminName).slice(0, 60) + '] ' : '';
+  // ~25 clients × 2 stmts = 50 (matches trainings import chunk size)
+  const ID_CHUNK = 25;
+
+  function stmtsForIds(idSlice) {
+    const stmts = [];
+    for (let i = 0; i < idSlice.length; i++) {
+      const id = String(idSlice[i]);
+      if (mode === 'archive') {
+        stmts.push(
+          env.DB.prepare(
+            `UPDATE clients SET membership_status = 'arquivado', updated_at = ? WHERE id = ?`
+          ).bind(now, id)
+        );
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO audit_log (at, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?)'
+          ).bind(now, 'archive_client', 'client', id, (who + 'bulk soft').slice(0, 400))
+        );
+      } else if (mode === 'trash') {
+        stmts.push(
+          env.DB.prepare(
+            `UPDATE clients SET deleted_at = ?, updated_at = ? WHERE id = ?`
+          ).bind(now, now, id)
+        );
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO audit_log (at, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?)'
+          ).bind(now, 'trash_client', 'client', id, (who + 'bulk trash').slice(0, 400))
+        );
+      } else if (mode === 'purge') {
+        stmts.push(env.DB.prepare('DELETE FROM clients WHERE id = ?').bind(id));
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO audit_log (at, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?)'
+          ).bind(now, 'delete_client', 'client', id, (who + 'bulk purge').slice(0, 400))
+        );
+      } else if (mode === 'restore') {
+        stmts.push(
+          env.DB.prepare(
+            `UPDATE clients SET deleted_at = NULL, updated_at = ? WHERE id = ?`
+          ).bind(now, id)
+        );
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO audit_log (at, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?)'
+          ).bind(now, 'restore_client', 'client', id, (who + 'bulk restore').slice(0, 400))
+        );
+      } else if (mode === 'suspend') {
+        stmts.push(
+          env.DB.prepare(
+            `UPDATE clients SET membership_status = 'suspenso', updated_at = ? WHERE id = ?`
+          ).bind(now, id)
+        );
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO audit_log (at, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?)'
+          ).bind(now, 'suspend_client', 'client', id, (who + 'bulk suspend').slice(0, 400))
+        );
+      }
+    }
+    return stmts;
+  }
+
+  for (let i = 0; i < ids.length; i += ID_CHUNK) {
+    const slice = ids.slice(i, i + ID_CHUNK);
+    await d1BatchWithRetry(env, () => stmtsForIds(slice));
+  }
+  return ids.length;
 }
 
 function d1SubmissionUpsertStmt(env, s) {

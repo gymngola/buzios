@@ -88,7 +88,7 @@ Live base: `https://buzios-publish.gymngola.workers.dev`
 | `POST /publish` | Admin — write `buzios/catalog.json` |
 | `POST /admin/data` | Admin — read/update store (inbox, clients, newsletter) + D1 ops |
 
-`POST /admin/data` actions (password required): `auth`, `force_logout_all`, `get`, `update_*`, `delete_*`, `replace_store`, `debug_store`, **`d1_status`**, **`d1_import_from_store`**, **`d1_get_clients`**, **`d1_get_submissions`**, **`d1_get_newsletters`**, **`d1_backup`**, **`get_audit_log`**, **`add_training`**, **`delete_training`**, **`list_trainings`**, **`trainings_summary`**, **`get_client_history`**, **`presence_heartbeat`**, **`presence_leave`**, **`presence_get`**.
+`POST /admin/data` actions (password required): `auth`, `force_logout_all`, `get`, `update_*`, `delete_*`, `replace_store`, `debug_store`, **`d1_status`**, **`d1_import_from_store`**, **`d1_get_clients`**, **`d1_get_submissions`**, **`d1_get_newsletters`**, **`d1_backup`**, **`get_audit_log`**, **`add_training`**, **`delete_training`**, **`list_trainings`**, **`trainings_summary`**, **`get_client_history`**, **`presence_heartbeat`**, **`presence_leave`**, **`presence_get`**, **`bulk_clients`** (`ids[]` + `mode`: `archive` | `trash` | `purge` | `restore` | `suspend` — one chunked D1 batch).
 
 Optional body field on mutations: `adminName` (staff name from login dropdown) — written into audit detail and presence.
 

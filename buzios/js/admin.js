@@ -62,7 +62,8 @@
     'Keuria Oliveira',
     'Garcia Kissanga',
     'Amarildo Salvador',
-    'Maria Eusébio'
+    'Maria Eusébio',
+    'José Muacovaco'
   ];
 
   function getAdminName() {

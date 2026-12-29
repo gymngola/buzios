@@ -6553,8 +6553,9 @@
       axis + bars + '</svg>';
   }
 
-  function renderReceitasBreakdownTable(host, map, labelFn) {
+  function renderReceitasBreakdownTable(host, map, labelFn, opts) {
     if (!host) return;
+    const clickableArea = !!(opts && opts.clickableArea);
     const entries = Object.keys(map).map(k => ({
       key: k,
       amount: map[k].amount,
@@ -6568,13 +6569,83 @@
     const rows = entries.map(e => {
       const pct = Math.round((e.amount / max) * 100);
       const label = labelFn ? labelFn(e.key) : e.key;
-      return '<tr><td>' + escapeHtml(label) +
+      const rowAttrs = clickableArea
+        ? ' class="receitas-area-row" tabindex="0" role="button" data-area-key="' + escapeHtml(e.key) + '"' +
+          ' aria-label="Ver clientes: ' + escapeHtml(label) + '"'
+        : '';
+      return '<tr' + rowAttrs + '><td>' + escapeHtml(label) +
         '<span class="receitas-bar-inline" aria-hidden="true"><i style="width:' + pct + '%"></i></span></td>' +
         '<td class="num">' + escapeHtml(formatKzLabel(e.amount)) + '</td>' +
         '<td class="num">' + e.count + '</td></tr>';
     }).join('');
     host.innerHTML = '<table class="receitas-table"><thead><tr><th>Nome</th><th class="num">Total</th><th class="num">Pag.</th></tr></thead><tbody>' +
       rows + '</tbody></table>';
+  }
+
+  /** Normalized area key used in Receitas breakdown (outro = Sem área). */
+  function clientAreaKey(c) {
+    const a = (c && c.area != null) ? String(c.area).trim() : '';
+    if (!a || a === 'outro') return 'outro';
+    return a;
+  }
+
+  /**
+   * Clients tagged with areaKey (ginasio | natacao | ambos | outro).
+   * Excludes trash and arquivado — same useful set as Clientes "Todos".
+   */
+  function clientsForAreaKey(areaKey) {
+    const key = areaKey || 'outro';
+    return (store.clients || []).filter(c => {
+      if (isInTrash(c)) return false;
+      if (c.membershipStatus === 'arquivado') return false;
+      return clientAreaKey(c) === key;
+    }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt'));
+  }
+
+  function closeReceitasAreaClientsModal() {
+    const modal = $('#receitasAreaClientsModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function openReceitasAreaClientsModal(areaKey) {
+    const modal = $('#receitasAreaClientsModal');
+    const titleEl = $('#receitasAreaClientsTitle');
+    const subEl = $('#receitasAreaClientsSub');
+    const listEl = $('#receitasAreaClientsList');
+    if (!modal || !listEl) return;
+
+    const key = areaKey || 'outro';
+    const label = receitasAreaDisplayLabel(key);
+    const clients = clientsForAreaKey(key);
+    const n = clients.length;
+
+    if (titleEl) titleEl.textContent = label;
+    if (subEl) {
+      subEl.textContent = n === 0
+        ? 'Nenhum cliente com esta área.'
+        : (n === 1 ? '1 cliente' : n + ' clientes') + ' — clique para abrir e editar a área.';
+    }
+
+    if (!n) {
+      listEl.innerHTML = '<p class="receitas-area-clients-empty">Nenhum cliente encontrado nesta área.</p>';
+    } else {
+      listEl.innerHTML = clients.map(c => {
+        const id = c.id != null ? String(c.id) : '';
+        const name = (c.name || '').trim() || '—';
+        const member = c.memberNumber != null && c.memberNumber !== '' ? String(c.memberNumber) : '';
+        const phone = (c.phone || '').trim();
+        const metaBits = [member ? 'Nº ' + member : '', phone].filter(Boolean);
+        return '<button type="button" class="receitas-area-client-row" role="listitem" data-client-id="' +
+          escapeHtml(id) + '">' +
+          '<span class="receitas-area-client-name">' + escapeHtml(name) + '</span>' +
+          (metaBits.length
+            ? '<span class="receitas-area-client-meta">' + escapeHtml(metaBits.join(' · ')) + '</span>'
+            : '') +
+          '</button>';
+      }).join('');
+    }
+
+    modal.classList.add('open');
   }
 
   const RECEITAS_METHOD_LABEL = { cash: 'Numerário', transfer: 'Transferência', multicaixa: 'Multicaixa', other: 'Outro' };
@@ -6757,7 +6828,7 @@
       }
     }
 
-    renderReceitasBreakdownTable($('#receitasByArea'), agg.byArea, receitasAreaDisplayLabel);
+    renderReceitasBreakdownTable($('#receitasByArea'), agg.byArea, receitasAreaDisplayLabel, { clickableArea: true });
     renderReceitasBreakdownTable($('#receitasByPlan'), agg.byPlan, null);
     renderReceitasPaymentList();
   }
@@ -6888,6 +6959,41 @@
     const row = e.target && e.target.closest && e.target.closest('tr[data-client-id]');
     if (!row) return;
     openClientFromReceitasList(row.getAttribute('data-client-id'));
+  });
+
+  // POR ÁREA rows → list clients tagged with that area
+  function handleReceitasAreaRowActivate(el) {
+    const key = el && el.getAttribute && el.getAttribute('data-area-key');
+    if (!key) return;
+    openReceitasAreaClientsModal(key);
+  }
+  $('#receitasByArea')?.addEventListener('click', (e) => {
+    const row = e.target && e.target.closest && e.target.closest('tr[data-area-key]');
+    if (!row) return;
+    handleReceitasAreaRowActivate(row);
+  });
+  $('#receitasByArea')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target && e.target.closest && e.target.closest('tr[data-area-key]');
+    if (!row) return;
+    e.preventDefault();
+    handleReceitasAreaRowActivate(row);
+  });
+
+  $('#closeReceitasAreaClientsModal')?.addEventListener('click', () => closeReceitasAreaClientsModal());
+  bindModalBackdropClose('receitasAreaClientsModal');
+  $('#receitasAreaClientsList')?.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest && e.target.closest('[data-client-id]');
+    if (!btn) return;
+    const cid = btn.getAttribute('data-client-id');
+    if (!cid) return;
+    closeReceitasAreaClientsModal();
+    const exists = (store.clients || []).some(c => String(c.id) === String(cid));
+    if (!exists) {
+      toast('Cliente não encontrado');
+      return;
+    }
+    openClientModal(cid);
   });
   $('#receitasListHost')?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;

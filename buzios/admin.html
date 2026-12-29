@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261220f">
+  <link rel="stylesheet" href="css/admin.css?v=20261229a">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -892,6 +892,16 @@
     <p id="photoLightboxCaption" class="photo-lightbox-caption"></p>
   </div>
 
+  <!-- Receitas: clients by area drill-down -->
+  <div class="modal-backdrop admin-dialog-backdrop" id="receitasAreaClientsModal" role="dialog" aria-modal="true" aria-labelledby="receitasAreaClientsTitle">
+    <div class="modal admin-dialog-modal receitas-area-clients-modal">
+      <button type="button" class="modal-close" id="closeReceitasAreaClientsModal" aria-label="Fechar">×</button>
+      <h2 id="receitasAreaClientsTitle">Clientes por área</h2>
+      <p id="receitasAreaClientsSub" class="admin-dialog-msg" style="margin-bottom:0.75rem"></p>
+      <div id="receitasAreaClientsList" class="receitas-area-clients-list" role="list"></div>
+    </div>
+  </div>
+
   <!-- Styled confirm dialog (replaces window.confirm) -->
   <div class="modal-backdrop admin-dialog-backdrop" id="adminConfirmModal" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle">
     <div class="modal admin-dialog-modal">
@@ -1039,7 +1049,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261228b"></script>
+  <script src="js/admin.js?v=20261229a"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

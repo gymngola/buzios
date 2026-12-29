@@ -3686,6 +3686,17 @@ button.client-doc-thumb {
 .receitas-table tr:last-child td {
   border-bottom: none;
 }
+.receitas-table tr.receitas-area-row {
+  cursor: pointer;
+}
+.receitas-table tr.receitas-area-row:hover td,
+.receitas-table tr.receitas-area-row:focus-visible td {
+  background: rgba(26, 122, 66, 0.06);
+}
+.receitas-table tr.receitas-area-row:focus-visible {
+  outline: 2px solid #1a7a42;
+  outline-offset: -2px;
+}
 .receitas-bar-inline {
   display: block;
   height: 4px;
@@ -3700,6 +3711,54 @@ button.client-doc-thumb {
   border-radius: 2px;
   background: #1a7a42;
   max-width: 100%;
+}
+.receitas-area-clients-modal {
+  max-width: 480px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+.receitas-area-clients-list {
+  overflow-y: auto;
+  max-height: min(60vh, 420px);
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem;
+}
+.receitas-area-client-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border: none;
+  border-bottom: 1px solid var(--admin-border);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border-radius: 6px;
+}
+.receitas-area-client-row:hover,
+.receitas-area-client-row:focus-visible {
+  background: rgba(26, 122, 66, 0.08);
+  outline: none;
+}
+.receitas-area-client-row:last-child {
+  border-bottom: none;
+}
+.receitas-area-client-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.receitas-area-client-meta {
+  font-size: 0.78rem;
+  color: var(--admin-muted, #6b7c86);
+}
+.receitas-area-clients-empty {
+  margin: 0.75rem 0;
+  color: var(--admin-muted, #6b7c86);
+  font-size: 0.88rem;
 }
 
 /* Receitas v1.1 */

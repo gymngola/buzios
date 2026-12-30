@@ -1285,12 +1285,6 @@ body.drawer-open .drawer {
   object-position: center center;
   display: block;
 }
-/* Full-width cards (hidroterapia / avulsa) */
-.card.has-media[style*="grid-column"] .card-media,
-.plan-card.has-media[style*="grid-column"] .card-media {
-  aspect-ratio: 21 / 9;
-  max-height: 15rem;
-}
 .card.has-media,
 .plan-card.has-media {
   padding: 0;
@@ -1307,10 +1301,6 @@ body.drawer-open .drawer {
 @media (max-width: 640px) {
   .card-media {
     max-height: 11rem;
-  }
-  .card.has-media[style*="grid-column"] .card-media,
-  .plan-card.has-media[style*="grid-column"] .card-media {
-    max-height: 11.5rem;
   }
 }
 .plan-badge {

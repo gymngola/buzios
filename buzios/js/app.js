@@ -683,7 +683,7 @@
     const cta = opts.cta || (lang === 'en' ? 'Enroll' : 'Inscrever-me');
     const img = (p.image && String(p.image).trim()) || LOCAL_PLAN_IMAGES[p.id] || '';
     const media = img
-      ? `<div class="card-media"><img src="${img}" alt="" width="960" height="640" loading="lazy" decoding="async"></div>`
+      ? `<div class="card-media"><img src="${img}" alt="" width="900" height="560" loading="lazy" decoding="async"></div>`
       : '';
     // Local path images: skip SVG icon so photo leads; remote-only keep icon if no local file
     const showIcon = !img || /^https?:\/\//i.test(img);

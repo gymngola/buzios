@@ -1268,12 +1268,12 @@ body.drawer-open .drawer {
   flex-direction: column;
   flex: 1;
 }
-/* Local swim module / ferias card photos — short strip so prices stay primary */
+/* Local swim module / ferias card photos — landscape crops (900×560), balanced height */
 .card-media {
   display: block;
   width: 100%;
-  height: 10.5rem;
-  max-height: 10.5rem;
+  aspect-ratio: 16 / 10;
+  max-height: 14rem;
   overflow: hidden;
   background: var(--color-surface-soft, #f3f1ee);
   flex-shrink: 0;
@@ -1282,14 +1282,14 @@ body.drawer-open .drawer {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center center;
   display: block;
 }
 /* Full-width cards (hidroterapia / avulsa) */
 .card.has-media[style*="grid-column"] .card-media,
 .plan-card.has-media[style*="grid-column"] .card-media {
-  height: 12rem;
-  max-height: 12rem;
+  aspect-ratio: 21 / 9;
+  max-height: 15rem;
 }
 .card.has-media,
 .plan-card.has-media {
@@ -1306,13 +1306,11 @@ body.drawer-open .drawer {
 }
 @media (max-width: 640px) {
   .card-media {
-    height: 8.75rem;
-    max-height: 8.75rem;
+    max-height: 11rem;
   }
   .card.has-media[style*="grid-column"] .card-media,
   .plan-card.has-media[style*="grid-column"] .card-media {
-    height: 9.5rem;
-    max-height: 9.5rem;
+    max-height: 11.5rem;
   }
 }
 .plan-badge {

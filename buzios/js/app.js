@@ -646,25 +646,12 @@
     const el = $('#plansPreview');
     if (!el) return;
     const plans = getGymPlans();
-    el.innerHTML = plans.map(p => {
-      const name = lang === 'en' && p.name_en ? p.name_en : p.name;
-      const desc = lang === 'en' && p.description_en ? p.description_en : p.description;
-      const feats = (lang === 'en' && p.features_en ? p.features_en : p.features) || [];
-      return `
-        <article class="card plan-card ${p.featured ? 'featured' : ''}">
-          <div class="card-body">
-            ${planCardIcon(p)}
-            <p class="plan-badge">${p.period || 'mensal'}</p>
-            <h3 class="card-title">${name}</h3>
-            <p class="card-text">${desc}</p>
-            <p class="card-price">${formatPrice(p.price)} <span>/ ${p.period || 'mês'}</span></p>
-            <ul class="plan-features">
-              ${feats.slice(0, 4).map(f => `<li>${f}</li>`).join('')}
-            </ul>
-            <a href="inscricao.html?plano=${encodeURIComponent(p.id)}" class="btn btn-primary btn-block">Quero este plano</a>
-          </div>
-        </article>`;
-    }).join('');
+    const cta = lang === 'en' ? 'I want this plan' : 'Quero este plano';
+    // Reuse planCardHtml so LOCAL_PLAN_IMAGES / catalog image apply on home + ginásio
+    el.innerHTML = plans.map(p => planCardHtml(p, {
+      badge: p.period || 'mensal',
+      cta: cta
+    })).join('');
   }
 
   // Local static fallbacks when catalog has no image (no Cloudinary for these cards)

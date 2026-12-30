@@ -1,9 +1,9 @@
 /**
  * Búzios Health Club — Service Worker
  * Caches the app shell for installable / offline-capable experience.
- * Network-first for HTML + JS + CSS; cache-first for icons and other static assets.
+ * Network-first for HTML + JS + CSS + /images/; cache-first for icons and other static assets.
  */
-const CACHE = 'buzios-v11';
+const CACHE = 'buzios-v12';
 const SHELL = [
   '/',
   '/index.html',
@@ -54,14 +54,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML + JS + CSS: network first so design/admin fixes deploy immediately
+  // HTML + JS + CSS + site images: network first so deploys show immediately
   const isHTML =
     event.request.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
     url.pathname === '/';
   const isJS = url.pathname.endsWith('.js');
   const isCSS = url.pathname.endsWith('.css');
-  if (isHTML || isJS || isCSS) {
+  const isSiteImage = url.pathname.indexOf('/images/') === 0;
+  if (isHTML || isJS || isCSS || isSiteImage) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {

@@ -193,7 +193,7 @@ const DEFAULT_PRODUCTS = [
     description_en: "Holiday package — 10 consecutive lessons. Heated pool.",
     features: ["10 aulas", "Piscina aquecida", "Planos de férias"],
     features_en: ["10 lessons", "Heated pool"],
-    image: "images/pool/ferias/natacao-10.jpg",
+    image: "images/pool/ferias/natacao-10.jpg?v=20261230b",
     featured: false,
     active: true,
     order: 10
@@ -210,7 +210,7 @@ const DEFAULT_PRODUCTS = [
     description_en: "Holiday package — 15 consecutive lessons.",
     features: ["15 aulas", "Piscina aquecida", "Planos de férias"],
     features_en: ["15 lessons", "Heated pool"],
-    image: "images/pool/ferias/natacao-15.jpg",
+    image: "images/pool/ferias/natacao-15.jpg?v=20261230b",
     featured: false,
     active: true,
     order: 11
@@ -227,7 +227,7 @@ const DEFAULT_PRODUCTS = [
     description_en: "Holiday package — 25 consecutive lessons. Best value.",
     features: ["25 aulas", "Piscina aquecida", "Melhor valor"],
     features_en: ["25 lessons", "Heated pool", "Best value"],
-    image: "images/pool/ferias/natacao-25.jpg",
+    image: "images/pool/ferias/natacao-25.jpg?v=20261230b",
     featured: true,
     active: true,
     order: 12

@@ -669,9 +669,9 @@
 
   // Local static fallbacks when catalog has no image (no Cloudinary for these cards)
   const LOCAL_PLAN_IMAGES = {
-    'natacao-10': 'images/pool/ferias/natacao-10.jpg',
-    'natacao-15': 'images/pool/ferias/natacao-15.jpg',
-    'natacao-25': 'images/pool/ferias/natacao-25.jpg'
+    'natacao-10': 'images/pool/ferias/natacao-10.jpg?v=20261230b',
+    'natacao-15': 'images/pool/ferias/natacao-15.jpg?v=20261230b',
+    'natacao-25': 'images/pool/ferias/natacao-25.jpg?v=20261230b'
   };
 
   function planCardHtml(p, opts) {

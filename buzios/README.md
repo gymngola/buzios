@@ -4,6 +4,8 @@ Luxury mobile-first brochure + admin site for **Búzios Health Club / Escola de 
 
 **Live site:** https://www.buzioshealthclub.com
 
+
+> **2026-12-30:** Public `planos.html` removed. Plan cards live on `ginasio.html` / `natacao.html`. Inscrição e documentos card is on both area pages (`#inscricao-documentos`).
 ## Documentation rule
 
 **Update this README and `BLUEPRINT.md` on every significant or important change** (UX redesigns, data flow, brand assets, Worker behaviour, new admin features, deploy process). Do not leave docs lagging behind the code.
@@ -38,7 +40,6 @@ Luxury mobile-first brochure + admin site for **Búzios Health Club / Escola de 
 | `index.html` | Home — hero, about, services, plans teaser |
 | `ginasio.html` | Gym equipment & plans |
 | `natacao.html` | Swimming school |
-| `planos.html` | All plans & prices |
 | `inscricao.html` | Enrollment form |
 | `contacto.html` | Contact form |
 | `admin.html` | Staff panel (password-gated, noindex) |

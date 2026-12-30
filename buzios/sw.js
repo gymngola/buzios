@@ -3,13 +3,12 @@
  * Caches the app shell for installable / offline-capable experience.
  * Network-first for HTML + JS + CSS + /images/; cache-first for icons and other static assets.
  */
-const CACHE = 'buzios-v12';
+const CACHE = 'buzios-v13';
 const SHELL = [
   '/',
   '/index.html',
   '/ginasio.html',
   '/natacao.html',
-  '/planos.html',
   '/inscricao.html',
   '/contacto.html',
   '/conta.html',

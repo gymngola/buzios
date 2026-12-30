@@ -101,7 +101,7 @@ Mirrored in admin **Guia** tab. Keep UI and docs in sync.
 | `index.html` | Home — hero, intro, services, plans teaser |
 | `ginasio.html` | Gym |
 | `natacao.html` | Swimming school |
-| `planos.html` | All plans & prices |
+| ~~`planos.html`~~ | Removed 2026-12-30 — plans on ginásio/natação; docs card `#inscricao-documentos` |
 | `inscricao.html` | Enrollment form → Worker `/submit` → D1 |
 | `contacto.html` | Contact form → Worker `/submit` → D1 |
 | PWA | `manifest.json` + `sw.js` + `/icons/` |

@@ -667,6 +667,13 @@
     }).join('');
   }
 
+  // Local static fallbacks when catalog has no image (no Cloudinary for these cards)
+  const LOCAL_PLAN_IMAGES = {
+    'natacao-10': 'images/pool/ferias/natacao-10.jpg',
+    'natacao-15': 'images/pool/ferias/natacao-15.jpg',
+    'natacao-25': 'images/pool/ferias/natacao-25.jpg'
+  };
+
   function planCardHtml(p, opts) {
     opts = opts || {};
     const name = lang === 'en' && p.name_en ? p.name_en : p.name;
@@ -674,10 +681,17 @@
     const feats = (lang === 'en' && p.features_en ? p.features_en : p.features) || [];
     const badge = opts.badge || p.period || '';
     const cta = opts.cta || (lang === 'en' ? 'Enroll' : 'Inscrever-me');
+    const img = (p.image && String(p.image).trim()) || LOCAL_PLAN_IMAGES[p.id] || '';
+    const media = img
+      ? `<div class="card-media"><img src="${img}" alt="" width="960" height="640" loading="lazy" decoding="async"></div>`
+      : '';
+    // Local path images: skip SVG icon so photo leads; remote-only keep icon if no local file
+    const showIcon = !img || /^https?:\/\//i.test(img);
     return `
-      <article class="card plan-card ${p.featured ? 'featured' : ''} ${opts.extraClass || ''}">
+      <article class="card plan-card ${p.featured ? 'featured' : ''} ${opts.extraClass || ''} ${img ? 'has-media' : ''}">
+        ${media}
         <div class="card-body">
-          ${planCardIcon(p)}
+          ${showIcon ? planCardIcon(p) : ''}
           <p class="plan-badge">${badge}</p>
           <h3 class="card-title">${name}</h3>
           <p class="card-text">${desc}</p>
@@ -691,9 +705,10 @@
   function renderPlansPage() {
     const gymEl = $('#plansGridGym');
     const swimEl = $('#plansGridSwim');
+    const swimNatacaoEl = $('#plansGridSwimNatacao');
     // Legacy single grid fallback
     const legacy = $('#plansGrid');
-    if (!gymEl && !swimEl && !legacy) return;
+    if (!gymEl && !swimEl && !swimNatacaoEl && !legacy) return;
 
     const active = products
       .filter(p => p.active !== false)
@@ -704,7 +719,7 @@
       p.category === 'ginasio' &&
       ['plano-bronze', 'plano-prata', 'plano-platina'].includes(p.id)
     );
-    // Swim grid on planos page = holiday packages only (mensalidades are static below)
+    // Swim grid = holiday packages only (mensalidades stay static on natacao/planos)
     const swim = active.filter(p =>
       p.category === 'natacao' && p.period === 'pacote'
     );
@@ -716,15 +731,16 @@
           })).join('')
         : '<p class="muted text-center">Sem planos de ginásio activos.</p>';
     }
-    if (swimEl) {
-      swimEl.innerHTML = swim.length
-        ? swim.map(p => planCardHtml(p, {
-            badge: lang === 'en' ? 'Holiday package' : 'Plano de férias',
-            extraClass: 'plan-card--swim'
-          })).join('')
-        : '<p class="muted text-center">Sem pacotes de férias activos.</p>';
-    }
-    if (legacy && !gymEl && !swimEl) {
+    const swimHtml = swim.length
+      ? swim.map(p => planCardHtml(p, {
+          badge: lang === 'en' ? 'Holiday package' : 'Plano de férias',
+          extraClass: 'plan-card--swim'
+        })).join('')
+      : '<p class="muted text-center">Sem pacotes de férias activos.</p>';
+    if (swimEl) swimEl.innerHTML = swimHtml;
+    // Same catalog-driven cards on Natação so admin publish updates both pages
+    if (swimNatacaoEl) swimNatacaoEl.innerHTML = swimHtml;
+    if (legacy && !gymEl && !swimEl && !swimNatacaoEl) {
       legacy.innerHTML = active.map(p => planCardHtml(p, {
         badge: (p.category === 'natacao'
           ? (lang === 'en' ? 'Swimming' : 'Natação')

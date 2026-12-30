@@ -669,6 +669,9 @@
 
   // Local static fallbacks when catalog has no image (no Cloudinary for these cards)
   const LOCAL_PLAN_IMAGES = {
+    'plano-bronze': 'images/gym/plano-bronze.jpg?v=20261231',
+    'plano-prata': 'images/gym/plano-prata.jpg?v=20261231',
+    'plano-platina': 'images/gym/plano-platina.jpg?v=20261231',
     'natacao-10': 'images/pool/ferias/natacao-10.jpg?v=20261230b',
     'natacao-15': 'images/pool/ferias/natacao-15.jpg?v=20261230b',
     'natacao-25': 'images/pool/ferias/natacao-25.jpg?v=20261230b'

@@ -8511,18 +8511,18 @@
     const el = $('#trainingDate');
     if (el) el.value = iso;
     updateTrainingDayHint();
+    // Day change leaves the daily list in focus — close month report if it was open
+    // (avoids scrollIntoView jumping the user back to the report after ‹ › / Hoje / Ontem).
+    closeTrainingMonthReport();
     await refreshTrainingsSummary();
     renderTrainingsPanel();
-    const report = $('#trainingMonthReport');
-    if (report && report.classList.contains('is-open')) renderTrainingMonthReport();
   }
 
   $('#trainingDate')?.addEventListener('change', async () => {
     updateTrainingDayHint();
+    closeTrainingMonthReport();
     await refreshTrainingsSummary();
     renderTrainingsPanel();
-    const report = $('#trainingMonthReport');
-    if (report && report.classList.contains('is-open')) renderTrainingMonthReport();
   });
   $('#trainingDayPrev')?.addEventListener('click', () => {
     setTrainingDateAndRefresh(shiftISODate(trainingSelectedDate(), -1));

@@ -259,13 +259,24 @@
               </label>
             </div>
 
-            <!-- Swim school fee -->
+            <!-- Swim school fee (mensalidade path) -->
             <div class="form-group" id="swimInscrGroup" style="display:none">
               <label class="check-card">
                 <input type="checkbox" id="eSwimInscr" checked>
                 <span>
                   <strong data-i18n="inscricao.swimFee.title">Inscrição Escola de Natação</strong> — <span class="accent">10.500 Kz</span><br>
                   <span class="muted" style="font-size:0.8rem;font-weight:400" data-i18n="inscricao.swimFee.help">Taxa única na 1ª inscrição. Desmarque se já estiver inscrito na escola.</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Férias re-enrollment fee (optional; 1ª adesão is free) -->
+            <div class="form-group" id="feriasReinscrGroup" style="display:none">
+              <label class="check-card">
+                <input type="checkbox" id="eFeriasReinscr">
+                <span>
+                  <strong data-i18n="inscricao.feriasFee.title">Taxa de re-adesão — Plano de férias</strong> — <span class="accent">2.500 Kz</span><br>
+                  <span class="muted" style="font-size:0.8rem;font-weight:400" data-i18n="inscricao.feriasFee.help">Marque se já concluiu um plano de férias e está a aderir outra vez (2.500 Kz / ano). A 1ª adesão é gratuita.</span>
                 </span>
               </label>
             </div>
@@ -486,6 +497,7 @@
 
     const GYM_PLAN_IDS = ['plano-bronze', 'plano-prata', 'plano-platina'];
     const SWIM_INSCR_ID = 'natacao-inscricao';
+    const FERIAS_REINSCR_ID = 'natacao-ferias-reinscricao';
     const ANNUAL_ID = 'inscricao-anual';
     const EXTRA_IDS = ['avaliacao-fisica', 'aulas-avulsas'];
     /** All swim modules: 1×–5× only. Display 4×/5× map to product ids …-5x / …-6x (IDs kept). */
@@ -508,11 +520,13 @@
     const planGroupDual = document.getElementById('planGroupDual');
     const annualGroup = document.getElementById('annualGroup');
     const swimInscrGroup = document.getElementById('swimInscrGroup');
+    const feriasReinscrGroup = document.getElementById('feriasReinscrGroup');
     const extrasGroup = document.getElementById('extrasGroup');
     const birthDateInput = document.getElementById('eBirthDate');
     const docsCopy = document.getElementById('docsCopy');
     const annualCb = document.getElementById('eAnnual');
     const swimInscrCb = document.getElementById('eSwimInscr');
+    const feriasReinscrCb = document.getElementById('eFeriasReinscr');
     const extraAval = document.getElementById('eExtraAvaliacao');
     const extraAvul = document.getElementById('eExtraAvulsas');
     const swimType = document.getElementById('eSwimType');
@@ -650,6 +664,18 @@
       const t = swimType ? swimType.value : '';
       if (swimMensalFields) swimMensalFields.style.display = t === 'mensal' ? 'block' : 'none';
       if (swimFeriasFields) swimFeriasFields.style.display = t === 'ferias' ? 'block' : 'none';
+      // Férias: hide school 10.500 fee; show optional 2.500 re-adesão. Mensalidade: opposite.
+      const isFerias = t === 'ferias';
+      const area = areaSelect ? areaSelect.value : '';
+      const isSwim = area === 'natacao' || area === 'ambos';
+      if (swimInscrGroup) {
+        swimInscrGroup.style.display = (isSwim && !isFerias) ? 'block' : 'none';
+        if (isFerias && swimInscrCb) swimInscrCb.checked = false;
+      }
+      if (feriasReinscrGroup) {
+        feriasReinscrGroup.style.display = (isSwim && isFerias) ? 'block' : 'none';
+        if (!isFerias && feriasReinscrCb) feriasReinscrCb.checked = false;
+      }
       // Promo locks module/freq — no sub-fields needed
       updateTotal();
     }
@@ -660,7 +686,7 @@
       const isSwim = area === 'natacao' || area === 'ambos';
 
       annualGroup.style.display = isGym ? 'block' : 'none';
-      swimInscrGroup.style.display = isSwim ? 'block' : 'none';
+      // swimInscr / feriasReinscr visibility driven by syncSwimTypeUI after swim type known
       extrasGroup.style.display = isGym ? 'block' : 'none';
       planGroupGym.style.display = isGym ? 'block' : 'none';
       planGroupSwim.style.display = isSwim ? 'block' : 'none';
@@ -694,11 +720,13 @@
         annualCb.checked = true;
       }
       if (!isSwim) {
-        swimInscrCb.checked = false;
+        if (swimInscrCb) swimInscrCb.checked = false;
+        if (feriasReinscrCb) feriasReinscrCb.checked = false;
         if (swimType) swimType.value = '';
         syncSwimTypeUI();
-      } else if (!swimInscrCb.dataset.userTouched) {
-        swimInscrCb.checked = true;
+      } else {
+        if (swimInscrCb && !swimInscrCb.dataset.userTouched) swimInscrCb.checked = true;
+        syncSwimTypeUI();
       }
 
       updateTotal();
@@ -712,6 +740,9 @@
       swimInscrCb.dataset.userTouched = '1';
       updateTotal();
     });
+    if (feriasReinscrCb) {
+      feriasReinscrCb.addEventListener('change', () => updateTotal());
+    }
     [planGym, extraAval, extraAvul, swimType, swimModule, swimFreq, swimPackage].forEach(el => {
       if (el) el.addEventListener('change', () => {
         if (el === swimType) syncSwimTypeUI();
@@ -737,6 +768,16 @@
           });
           return;
         }
+        if (id === FERIAS_REINSCR_ID) {
+          const p = productById(id);
+          lines.push({
+            id: FERIAS_REINSCR_ID,
+            name: (p && p.name) || 'Taxa de re-adesão — Plano de férias',
+            price: (p && Number(p.price)) || 2500,
+            period: (p && p.period) || 'única'
+          });
+          return;
+        }
         const p = productById(id);
         if (p) lines.push({ id: p.id, name: p.name, price: Number(p.price) || 0, period: p.period || '' });
       }
@@ -745,7 +786,13 @@
       if (area === 'natacao' || area === 'ambos') addPlan(resolveSwimPlanId());
 
       if ((area === 'ginasio' || area === 'ambos') && annualCb.checked) addPlan(ANNUAL_ID);
-      if ((area === 'natacao' || area === 'ambos') && swimInscrCb.checked) addPlan(SWIM_INSCR_ID);
+      const swimIsFerias = swimType && swimType.value === 'ferias';
+      if ((area === 'natacao' || area === 'ambos') && !swimIsFerias && swimInscrCb.checked) {
+        addPlan(SWIM_INSCR_ID);
+      }
+      if ((area === 'natacao' || area === 'ambos') && swimIsFerias && feriasReinscrCb && feriasReinscrCb.checked) {
+        addPlan(FERIAS_REINSCR_ID);
+      }
       if ((area === 'ginasio' || area === 'ambos') && extraAval.checked) addPlan('avaliacao-fisica');
       if ((area === 'ginasio' || area === 'ambos') && extraAvul.checked) addPlan('aulas-avulsas');
 

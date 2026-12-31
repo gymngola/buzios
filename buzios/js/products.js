@@ -165,6 +165,23 @@ const DEFAULT_PRODUCTS = [
     order: 9
   },
   {
+    id: "natacao-ferias-reinscricao",
+    name: "Taxa de re-adesão — Plano de férias",
+    name_en: "Holiday plan re-enrollment fee",
+    category: "natacao",
+    price: 2500,
+    currency: "KZ",
+    period: "única",
+    description: "Taxa anual ao aderir novamente a um plano de férias após o fim do plano anterior. A 1ª adesão não tem esta taxa.",
+    description_en: "Annual fee when re-enrolling in a holiday package after a previous plan ends. First holiday package has no fee.",
+    features: ["Apenas em re-adesão", "2.500 Kz / ano"],
+    features_en: ["Re-enrollment only", "2,500 Kz / year"],
+    image: "",
+    featured: false,
+    active: true,
+    order: 9.2
+  },
+  {
     id: "natacao-aula-avulsa",
     name: "Aula Avulsa de Natação",
     name_en: "Drop-in Swimming Lesson",
@@ -724,6 +741,8 @@ const DEFAULT_TEXTS = {
     "inscricao.annual.help": "Obrigatória na 1ª visita ao ginásio. Desmarque se já for sócio activo.",
     "inscricao.swimFee.title": "Inscrição Escola de Natação",
     "inscricao.swimFee.help": "Taxa única na 1ª inscrição. Desmarque se já estiver inscrito na escola.",
+    "inscricao.feriasFee.title": "Taxa de re-adesão — Plano de férias",
+    "inscricao.feriasFee.help": "Marque se já concluiu um plano de férias e está a aderir outra vez (2.500 Kz / ano). A 1ª adesão é gratuita.",
     "inscricao.success.title": "Inscrição enviada",
     "inscricao.success.desc": "Recebemos os seus dados. Vamos contactá-lo em breve para confirmar.",
 
@@ -1018,6 +1037,8 @@ const DEFAULT_TEXTS = {
     "inscricao.annual.help": "Required on first gym visit. Uncheck if you are already an active member.",
     "inscricao.swimFee.title": "Swimming school registration",
     "inscricao.swimFee.help": "One-time fee on first enrollment. Uncheck if already enrolled.",
+    "inscricao.feriasFee.title": "Holiday plan re-enrollment fee",
+    "inscricao.feriasFee.help": "Check if you already completed a holiday plan and are re-enrolling (2,500 Kz / year). First package has no fee.",
     "inscricao.success.title": "Registration sent",
     "inscricao.success.desc": "We received your details. We will contact you soon to confirm.",
 

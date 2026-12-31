@@ -9,6 +9,7 @@ Product and architecture blueprint for the public site and staff admin.
 ## 1. Purpose
 
 - **Public site:** brochure + enrollment/contact for Búzios Health Club (ginásio + escola de natação) in Kifica, Luanda.
+- **Public AI:** floating Assistente Búzios on all public pages (Portuguese, club knowledge + live catalog, Workers AI free tier).
 - **Admin:** password-gated staff panel for leads, clients/membership, plans, site images/texts, and publishing.
 
 Live: https://www.buzioshealthclub.com
@@ -19,6 +20,7 @@ Live: https://www.buzioshealthclub.com
 
 ```
 [Browser public pages] ──POST /submit──► [Cloudflare Worker]
+                   └──POST /ai───────► [Worker + Workers AI]
 [Browser admin.html]  ──POST /admin/data /publish──► [Worker]
          │                        │
          │                        ├─ Catalog write → Cloudinary catalog.json (+ invalidate)
@@ -36,6 +38,7 @@ Cloudinary
   ├─ buzios/store-prev.json           (last good store snapshot)
   └─ media (unsigned browser uploads)
 Cloudflare D1 (buzios-db)    ← clients + inbox + newsletter (primary)
+Workers AI (binding AI)      ← Assistente Búzios (no chat storage)
 [Static HTML/CSS/JS] ◄── Cloudflare Pages
 ```
 
@@ -66,6 +69,7 @@ Worker base: `https://buzios-publish.gymngola.workers.dev`
 | `POST /submit` | Public | Enrollment, contact, newsletter → D1 |
 | `POST /publish` | Admin | Write catalog |
 | `POST /admin/data` | Admin | Auth, D1 ops, legacy store (`auth`, `d1_status`, `d1_import_from_store`, `d1_get_*`, `d1_backup`, mutations) |
+| `POST /ai` | Public | Assistente Búzios — Workers AI + club knowledge + live catalog snippet |
 
 D1 setup: `worker/SETUP-D1.md`. Details and secrets: `README.md`.
 

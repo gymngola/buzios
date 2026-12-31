@@ -6,6 +6,7 @@
  *   POST /submit           — public: enrollment / contact / newsletter
  *   POST /admin/data       — admin: get or update submissions + clients (password)
  *   POST /client/auth      — member portal: login / register / me / delete_account
+ *   POST /ai               — public: Assistente Búzios (Workers AI, no password)
  *
  * Cron (wrangler.toml [triggers]):
  *   0 3 1,7,13,19,25 * *  — every ~6 days at 03:00 UTC → d1BackupToCloudinary
@@ -19,6 +20,7 @@
  *
  * Bindings:
  *   DB  — D1 database (buzios-db) for clients / submissions / newsletter
+ *   AI  — Workers AI (Assistente Búzios)
  */
 
 const CORS = {
@@ -112,6 +114,9 @@ export default {
       }
       if (request.method === 'POST' && path === '/client/auth') {
         return await handleClientAuth(request, env);
+      }
+      if (request.method === 'POST' && path === '/ai') {
+        return await handleAi(request, env);
       }
       return json({ error: 'Not found', path }, 404);
     } catch (err) {
@@ -3081,5 +3086,228 @@ async function handleClientAuth(request, env) {
     }
     console.error('client/auth', msg);
     return json({ error: 'Erro no servidor' }, 500);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Assistente Búzios — public AI (Workers AI free tier)
+   POST /ai  { message, history? }
+   ═══════════════════════════════════════════════════════════════ */
+
+const AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const AI_MAX_HISTORY = 6;
+const AI_RATE_WINDOW_MS = 60 * 1000;
+const AI_RATE_MAX = 8; // per IP per minute (isolate-local)
+
+/** Simple in-memory rate limit (good enough on free tier; resets per isolate). */
+const aiRateMap = new Map();
+
+function aiRateLimit(ip) {
+  const now = Date.now();
+  let entry = aiRateMap.get(ip);
+  if (!entry || now - entry.start > AI_RATE_WINDOW_MS) {
+    entry = { start: now, count: 0 };
+    aiRateMap.set(ip, entry);
+  }
+  entry.count += 1;
+  // opportunistic cleanup
+  if (aiRateMap.size > 2000) {
+    for (const [k, v] of aiRateMap) {
+      if (now - v.start > AI_RATE_WINDOW_MS * 2) aiRateMap.delete(k);
+    }
+  }
+  return entry.count <= AI_RATE_MAX;
+}
+
+const BUZIOS_KNOWLEDGE = `
+És o Assistente oficial do Búzios Health Club (Escola de Natação Búzios), em Kifica, Benfica, Luanda, Angola.
+
+IDENTIDADE E TOM
+- Responde SEMPRE em português de Angola / estilo Luanda, de forma amigável, clara e de concierge de luxo discreto.
+- Sê conciso (2–5 frases curtas na maioria das respostas). Usa listas quando útil.
+- Nunca inventes preços, horários ou regras que não estejam neste conhecimento ou no catálogo em tempo real.
+- Se não souberes com confiança, diz que a recepção pode confirmar e sugere WhatsApp ou o formulário.
+
+LOCALIZAÇÃO E CONTACTO
+- Morada: Rua 21-C, travessa 5, nº 57-59, Bairro do Benfica, Kifica (Rua do ginásio), Luanda, Angola.
+- Telefone / WhatsApp principal: 941 390 517 (link: https://wa.me/244941390517)
+- Site: https://www.buzioshealthclub.com
+
+HORÁRIOS DO GINÁSIO
+- Manhã: 06h00 – 12h00
+- Tarde: 14h00 – 21h00
+- Sábados: 06h00 – 12h00
+- Domingos e feriados: manhãs (acesso com Plano Platina)
+
+PLANOS DE GINÁSIO (valores de referência; o catálogo em tempo real tem prioridade)
+- Plano Bronze (~27.000 Kz/mês): musculação e cardio, plano de treino + 1 avaliação. Sem PT.
+- Plano Prata (~35.000 Kz/mês): cardio, musculação, step, spinning, TRX + acompanhamento de Personal Trainer + 1 avaliação + aulas de grupo.
+- Plano Platina (~54.000 Kz/mês): acesso total, toalha de treino, domingos e feriados (manhãs), tempo livre.
+- Inscrição anual: ~6.500 Kz (obrigatória na 1ª vez; se ausente >90 dias, tem de renovar).
+
+NATAÇÃO / ESCOLA DE NATAÇÃO
+- Piscina aquecida 12×10 m (profundidade 1,10–2,18 m).
+- Aulas para bebés, crianças, adultos e hidroginástica. Monitor certificado.
+- Existem pacotes por frequência (1× a 5× por semana). Consultar catálogo / página de natação para preços actuais.
+- Promoções pontuais (ex.: Dezembro) podem aparecer no site — confirma sempre no catálogo ou WhatsApp.
+
+INSCRIÇÃO
+- Pode inscrever-se online em inscricao.html ou presencialmente na recepção.
+- Documentos habituais: documento de identificação e, para menores, autorização do encarregado de educação.
+- A equipa confirma horários e próximos passos após a inscrição.
+
+O QUE O CLUBE OFERECE
+- Ginásio: musculação, cardio (tapetes, elípticas), spinning Technogym, TRX, step.
+- Serviços extras: água, Red Bull, batidos, sandes, aluguer de toalha (~400 Kz).
+- Ambiente com luz natural e vista para a piscina / jardim.
+
+COMPORTAMENTO DE HAND-OFF
+- Se a pergunta for complexa, sobre pagamento concreto, vaga, horário exacto de uma aula, ou algo que só a recepção sabe → responde com empatia e indica:
+  1) WhatsApp 941 390 517
+  2) Formulário de inscrição (inscricao.html)
+  3) Página de contacto (contacto.html)
+- Podes dar conselhos gerais de fitness e natação (técnica básica, motivação, segurança), mas deixa claro que não substitui o Personal Trainer ou o monitor.
+
+NUNCA
+- Não inventes dados médicos, diagnósticos ou planos de treino personalizados detalhados.
+- Não peças dados sensíveis desnecessários.
+- Não fales de concorrentes.
+`.trim();
+
+async function fetchCatalogSnippet(env) {
+  try {
+    // Reuse the same path as public /catalog so we stay consistent
+    const res = await handleGetCatalog(env);
+    if (!res || res.status !== 200) return '';
+    const data = await res.json();
+    if (!data || typeof data !== 'object') return '';
+
+    const products = Array.isArray(data.products) ? data.products : [];
+    const active = products.filter((p) => p && p.active !== false);
+    if (!active.length) return '';
+
+    const lines = active
+      .slice(0, 40)
+      .map((p) => {
+        const price = p.price != null ? Number(p.price).toLocaleString('pt-AO') + ' Kz' : '?';
+        const period = p.period ? ' / ' + p.period : '';
+        const cat = p.category ? '[' + p.category + '] ' : '';
+        return '- ' + cat + (p.name || p.id) + ': ' + price + period;
+      })
+      .join('\n');
+    return '\n\nCATÁLOGO ACTUAL (fonte de verdade para preços e nomes):\n' + lines;
+  } catch (e) {
+    console.error('AI catalog snippet failed', e && e.message);
+    return '';
+  }
+}
+
+async function handleAi(request, env) {
+  try {
+    if (!env.AI) {
+      return json({ error: 'Assistente temporariamente indisponível (AI binding em falta).', code: 'ai_unavailable' }, 503);
+    }
+
+    const ip =
+      request.headers.get('CF-Connecting-IP') ||
+      request.headers.get('X-Forwarded-For') ||
+      'unknown';
+
+    if (!aiRateLimit(ip)) {
+      return json({
+        reply: 'Estamos com muita procura neste momento. Tente daqui a um minuto ou fale connosco no WhatsApp: 941 390 517.',
+        handoff: true,
+        code: 'rate_limited'
+      }, 429);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch (e) {
+      return json({ error: 'JSON inválido' }, 400);
+    }
+
+    const message = String(body.message || '').trim().slice(0, 1200);
+    if (!message) {
+      return json({ error: 'Mensagem vazia' }, 400);
+    }
+
+    // Sanitize history (last N turns only)
+    let history = Array.isArray(body.history) ? body.history : [];
+    history = history
+      .slice(-AI_MAX_HISTORY)
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: String(m.content || '').slice(0, 1500)
+      }))
+      .filter((m) => m.content);
+
+    const catalogSnippet = await fetchCatalogSnippet(env);
+    const system = BUZIOS_KNOWLEDGE + catalogSnippet;
+
+    const messages = [
+      { role: 'system', content: system },
+      ...history,
+      { role: 'user', content: message }
+    ];
+
+    let result;
+    try {
+      result = await env.AI.run(AI_MODEL, {
+        messages,
+        max_tokens: 512,
+        temperature: 0.35
+      });
+    } catch (aiErr) {
+      const msg = (aiErr && aiErr.message) || String(aiErr);
+      console.error('Workers AI error', msg);
+      // Quota / model errors → graceful hand-off
+      if (/quota|limit|neuron|rate|capacity|503|429/i.test(msg)) {
+        return json({
+          reply: 'Estamos com muita procura neste momento. A equipa pode ajudar-lhe no WhatsApp 941 390 517 ou pelo formulário de contacto.',
+          handoff: true,
+          code: 'ai_quota'
+        }, 503);
+      }
+      return json({
+        reply: 'Desculpe, o assistente está temporariamente indisponível. Contacte-nos pelo WhatsApp 941 390 517.',
+        handoff: true,
+        code: 'ai_error'
+      }, 503);
+    }
+
+    let reply = '';
+    if (typeof result === 'string') {
+      reply = result;
+    } else if (result && typeof result.response === 'string') {
+      reply = result.response;
+    } else if (result && typeof result.result === 'string') {
+      reply = result.result;
+    } else if (result && result.choices && result.choices[0] && result.choices[0].message) {
+      reply = result.choices[0].message.content || '';
+    } else {
+      reply = JSON.stringify(result);
+    }
+    reply = String(reply || '').trim().slice(0, 4000);
+
+    if (!reply) {
+      return json({
+        reply: 'Não consegui formular uma resposta. Fale connosco no WhatsApp 941 390 517.',
+        handoff: true
+      });
+    }
+
+    return json({
+      reply,
+      handoff: /whatsapp|941\s*390\s*517|inscri[cç][aã]o|contacto\.html/i.test(reply)
+    });
+  } catch (err) {
+    console.error('handleAi', err && err.message);
+    return json({
+      reply: 'Ocorreu um erro. Tente novamente ou contacte o WhatsApp 941 390 517.',
+      handoff: true,
+      code: 'server_error'
+    }, 500);
   }
 }

@@ -6,6 +6,9 @@ Luxury mobile-first brochure + admin site for **Búzios Health Club / Escola de 
 
 
 > **2026-12-30:** Public `planos.html` removed. Plan cards live on `ginasio.html` / `natacao.html`. Inscrição e documentos card is on both area pages (`#inscricao-documentos`).
+>
+> **2026-12-31:** Public **Assistente Búzios** (floating chat) on all public pages. Backend: `POST /ai` on Worker + Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`). Knowledge = static club facts + live catalog. No chat logs. Free tier (10k Neurons/day). Files: `js/assistente.js`, `css/assistente.css`, AI binding in `worker/wrangler.toml`.
+
 ## Documentation rule
 
 **Update this README and `BLUEPRINT.md` on every significant or important change** (UX redesigns, data flow, brand assets, Worker behaviour, new admin features, deploy process). Do not leave docs lagging behind the code.
@@ -19,7 +22,8 @@ Luxury mobile-first brochure + admin site for **Búzios Health Club / Escola de 
 
 - Pure HTML / CSS / JS (no build step)
 - **Cloudflare Pages** — static site (`index.html`, etc.)
-- **Cloudflare Worker** (`buzios-publish`) — publish, forms, admin inbox, fresh catalog proxy
+- **Cloudflare Worker** (`buzios-publish`) — publish, forms, admin inbox, fresh catalog proxy, **public AI assistant** (`POST /ai`)
+- **Cloudflare Workers AI** — Assistente Búzios (free tier, binding `AI`)
 - **Cloudinary**
   - Unsigned preset `buzios_unsigned` — browser image/doc uploads only
   - Signed raw upload (Worker + Root API key) — `buzios/catalog.json` + `buzios/store.json` (+ `store-prev.json` backup)
@@ -42,6 +46,7 @@ Luxury mobile-first brochure + admin site for **Búzios Health Club / Escola de 
 | `natacao.html` | Swimming school |
 | `inscricao.html` | Enrollment form |
 | `contacto.html` | Contact form |
+| `js/assistente.js` + `css/assistente.css` | Public floating Assistente Búzios (chat) |
 | `admin.html` | Staff panel (password-gated, noindex) |
 | `robots.txt` | Search engine crawl rules |
 | `sitemap.xml` | XML sitemap for Google |
@@ -88,6 +93,7 @@ Live base: `https://buzios-publish.gymngola.workers.dev`
 | `POST /submit` | Public — enrollment, contact, newsletter |
 | `POST /publish` | Admin — write `buzios/catalog.json` |
 | `POST /admin/data` | Admin — read/update store (inbox, clients, newsletter) + D1 ops |
+| `POST /ai` | Public — Assistente Búzios (Workers AI; no password) |
 
 `POST /admin/data` actions (password required): `auth`, `force_logout_all`, `get`, `update_*`, `delete_*`, `replace_store`, `debug_store`, **`d1_status`**, **`d1_import_from_store`**, **`d1_get_clients`**, **`d1_get_submissions`**, **`d1_get_newsletters`**, **`d1_backup`**, **`get_audit_log`**, **`add_training`**, **`delete_training`**, **`list_trainings`**, **`trainings_summary`**, **`get_client_history`**, **`presence_heartbeat`**, **`presence_leave`**, **`presence_get`**, **`bulk_clients`** (`ids[]` + `mode`: `archive` | `trash` | `purge` | `restore` | `suspend` — one chunked D1 batch).
 

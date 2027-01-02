@@ -193,6 +193,56 @@
     setTimeout(() => el.classList.remove('show'), 2800);
   }
 
+  // ── Platform subscription reminder (Workers Dev plan for Búzios) ──
+  // End date: 2027-01-03 (end of day, local). Show from 3 days before.
+  // Permanent kill: set SUB_REMIND_DISABLED = true (developer turns off after payment).
+  // Dismiss is in-memory only → reappears on every hard reload / fresh login.
+  const SUB_REMIND_DISABLED = false;
+  const SUB_REMIND_END = new Date(2027, 0, 3, 23, 59, 59, 999).getTime();
+  const SUB_REMIND_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+  let subRemindTimer = null;
+  let subRemindDismissedThisLoad = false;
+
+  function subRemindRemaining() {
+    const ms = Math.max(0, SUB_REMIND_END - Date.now());
+    const totalH = Math.floor(ms / 3600000);
+    const days = Math.floor(totalH / 24);
+    const hours = totalH % 24;
+    return { days: days, hours: hours, ms: ms };
+  }
+
+  function updateSubRemindCountdown() {
+    const r = subRemindRemaining();
+    const dEl = $('#subRemindDays');
+    const hEl = $('#subRemindHours');
+    if (dEl) dEl.textContent = String(r.days);
+    if (hEl) hEl.textContent = String(r.hours);
+  }
+
+  function closeSubRemind() {
+    const modal = $('#subRemindModal');
+    if (modal) modal.classList.remove('open');
+    if (subRemindTimer) {
+      clearInterval(subRemindTimer);
+      subRemindTimer = null;
+    }
+    subRemindDismissedThisLoad = true;
+  }
+
+  function maybeShowSubRemind() {
+    if (SUB_REMIND_DISABLED) return;
+    if (subRemindDismissedThisLoad) return;
+    const now = Date.now();
+    // Only from 3 days before end (and keep showing after expiry until disabled)
+    if (now < SUB_REMIND_END - SUB_REMIND_WINDOW_MS) return;
+    const modal = $('#subRemindModal');
+    if (!modal) return;
+    updateSubRemindCountdown();
+    modal.classList.add('open');
+    if (subRemindTimer) clearInterval(subRemindTimer);
+    subRemindTimer = setInterval(updateSubRemindCountdown, 60000);
+  }
+
   /**
    * Styled confirm — replaces window.confirm.
    * opts: { title, confirmLabel, cancelLabel, danger }
@@ -367,6 +417,8 @@
       if (saved && $('#panel-' + saved)) activatePanel(saved);
     } catch (e) {}
     startStoreSync();
+    // Platform subscription reminder (Workers Dev plan)
+    try { maybeShowSubRemind(); } catch (e) {}
   }
 
   function logoutAdmin() {
@@ -9828,6 +9880,12 @@
   $('#closeInstallAppModal')?.addEventListener('click', () => $('#installAppModal')?.classList.remove('open'));
   $('#installAppDismissBtn')?.addEventListener('click', () => $('#installAppModal')?.classList.remove('open'));
   updateInstallButton();
+
+  // Subscription reminder — session dismiss only
+  $('#subRemindDismissBtn')?.addEventListener('click', closeSubRemind);
+  $('#subRemindModal')?.addEventListener('click', function (e) {
+    if (e.target === this) closeSubRemind();
+  });
 
   checkAuth();
 })();

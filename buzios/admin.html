@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261229a">
+  <link rel="stylesheet" href="css/admin.css?v=20270102a">
   <style>
     html.admin-authed #loginScreen { display: none !important; }
     html.admin-authed #adminApp.hidden { display: block !important; }
@@ -1046,10 +1046,50 @@
     </div>
   </div>
 
+  <!-- Subscription renewal reminder (Workers Dev / platform plan) -->
+  <div class="modal-backdrop sub-remind-backdrop" id="subRemindModal" role="dialog" aria-modal="true" aria-labelledby="subRemindTitle">
+    <div class="modal sub-remind-modal">
+      <div class="sub-remind-glow" aria-hidden="true"></div>
+      <div class="sub-remind-inner">
+        <div class="sub-remind-badge">Lembrete amigável</div>
+        <h2 id="subRemindTitle">A sua subscrição está a chegar ao fim</h2>
+        <p class="sub-remind-lead">
+          O plano da plataforma (Workers Dev) termina em breve.
+          Para manter o painel e o site a funcionar sem interrupções, renove quando for conveniente.
+        </p>
+        <div class="sub-remind-countdown" id="subRemindCountdown" aria-live="polite">
+          <div class="sub-remind-unit">
+            <span class="sub-remind-num" id="subRemindDays">0</span>
+            <span class="sub-remind-label">dias</span>
+          </div>
+          <div class="sub-remind-sep">:</div>
+          <div class="sub-remind-unit">
+            <span class="sub-remind-num" id="subRemindHours">0</span>
+            <span class="sub-remind-label">horas</span>
+          </div>
+        </div>
+        <div class="sub-remind-pay">
+          <h3>Dados para pagamento</h3>
+          <dl class="sub-remind-dl">
+            <div><dt>Banco</dt><dd>BCI</dd></div>
+            <div><dt>Beneficiário</dt><dd>Inácio Cristóvão Muginga</dd></div>
+            <div><dt>Conta</dt><dd>6006482610001</dd></div>
+            <div><dt>IBAN</dt><dd>AO06 0005 0000 6006 4826 1019 7</dd></div>
+            <div><dt>Express</dt><dd>+244 924 496 506</dd></div>
+            <div class="sub-remind-valor"><dt>Valor</dt><dd>5 000 Kz</dd></div>
+          </dl>
+        </div>
+        <button type="button" class="sub-remind-btn" id="subRemindDismissBtn">
+          Entendi, pago mais tarde
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="js/products.js?v=20261126d"></script>
-  <script src="js/admin.js?v=20261229a"></script>
+  <script src="js/admin.js?v=20270102a"></script>
 
   <script>
     if ('serviceWorker' in navigator) {
